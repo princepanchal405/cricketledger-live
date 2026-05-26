@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🏏 CricLedger
 
 **A complete Cricket Scoring & Weekly Ledger Management Web Application**
@@ -365,3 +366,6 @@ SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 ---
 
 *CricLedger v1.0 — Built for cricket groups who love keeping score and splitting losses fairly! 🏏*
+=======
+# cricketledger-live
+>>>>>>> 376370923b0b343dedf547fe5c5fc9b2642da984

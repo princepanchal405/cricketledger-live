@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Players{% endblock %}
+{% block topbar_title %}Players{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>Player <span style="color:var(--accent-blue);">Squad</span></h1>
+      <p>Manage your cricket group members</p>
+    </div>
+    <a href="{% url 'player_add' %}" class="btn btn-primary">
+      <i class="fas fa-user-plus"></i> Add Player
+    </a>
+  </div>
+</div>
+
+<!-- Search & Filters -->
+<div class="glass-card" style="padding:16px;margin-bottom:20px;">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:200px;position:relative;">
+      <i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);"></i>
+      <input type="text" name="q" value="{{ query }}" class="form-input" placeholder="Search players..." style="padding-left:36px;">
+    </div>
+    <select name="role" class="form-input" style="width:180px;">
+      <option value="">All Roles</option>
+      {% for val, label in role_choices %}
+      <option value="{{ val }}" {% if selected_role == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-blue">
+      <i class="fas fa-filter"></i> Filter
+    </button>
+    {% if query or selected_role %}
+    <a href="{% url 'player_list' %}" class="btn btn-ghost">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Player Cards Grid -->
+{% if players %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+  {% for player in players %}
+  <div class="glass-card" style="padding:20px;transition:all 0.3s;" onmouseover="this.style.transform='translateY(-3px)';this.style.borderColor='var(--border)'" onmouseout="this.style.transform='translateY(0)';this.style.borderColor='var(--glass-border)'">
+    <div style="display:flex;align-items:flex-start;gap:14px;margin-bottom:14px;">
+      <div class="player-avatar" style="width:52px;height:52px;font-size:18px;">
+        {% if player.photo %}
+        <img src="{{ player.photo.url }}" alt="{{ player.name }}">
+        {% else %}
+        {{ player.name|first|upper }}
+        {% endif %}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:16px;color:var(--text-primary);">{{ player.name }}</div>
+        <div style="font-size:12px;color:var(--text-muted);">{{ player.mobile }}</div>
+        <div style="margin-top:4px;display:flex;gap:6px;">
+          <span class="badge badge-blue">{{ player.get_role_display }}</span>
+          <span class="badge {% if player.status == 'ACTIVE' %}badge-green{% else %}badge-gray{% endif %}">{{ player.status }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:6px;padding:8px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--accent-orange);">{{ player.total_runs }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Runs</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:6px;padding:8px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--accent-red);">{{ player.total_wickets }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Wickets</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:6px;padding:8px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--accent-blue);">{{ player.total_matches }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Matches</div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div style="display:flex;gap:8px;">
+      <a href="{% url 'player_profile' player.pk %}" class="btn btn-ghost btn-sm" style="flex:1;justify-content:center;">
+        <i class="fas fa-eye"></i> Profile
+      </a>
+      <a href="{% url 'player_edit' player.pk %}" class="btn btn-blue btn-sm" style="justify-content:center;">
+        <i class="fas fa-edit"></i>
+      </a>
+      <a href="{% url 'player_delete' player.pk %}" class="btn btn-danger btn-sm" style="justify-content:center;">
+        <i class="fas fa-trash"></i>
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="glass-card" style="padding:60px;text-align:center;">
+  <i class="fas fa-users" style="font-size:48px;color:var(--text-muted);opacity:0.3;display:block;margin-bottom:16px;"></i>
+  <div style="font-size:18px;color:var(--text-muted);">No players found</div>
+  <a href="{% url 'player_add' %}" class="btn btn-primary" style="margin-top:20px;">
+    <i class="fas fa-plus"></i> Add First Player
+  </a>
+</div>
+{% endif %}
+{% endblock %}

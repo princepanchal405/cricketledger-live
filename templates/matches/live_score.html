@@ -1,0 +1,755 @@
+{% extends 'base.html' %}
+{% block title %}Live Score — {{ match.team_a_name }} vs {{ match.team_b_name }}{% endblock %}
+{% block topbar_title %}Live Scoring{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 390px;gap:16px;align-items:start;" class="live-layout">
+
+  <!-- ═══════════════════ LEFT PANEL ═══════════════════ -->
+  <div>
+
+    <!-- ── Match Header + Score ── -->
+    <div class="glass-card" style="padding:20px;margin-bottom:14px;border-top:3px solid var(--accent-red);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">
+            {{ match.location }} &bull; {{ match.total_overs }} overs
+          </div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;margin-top:2px;color:var(--text-primary);">
+            {{ match.team_a_name }}
+            <span style="color:var(--text-muted);font-size:14px;font-weight:400;"> vs </span>
+            {{ match.team_b_name }}
+          </div>
+        </div>
+        <span class="live-badge"><span class="live-dot"></span> LIVE</span>
+      </div>
+
+      <!-- Score + Chase Info -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:2px;">
+            {{ innings.batting_team }} — Innings {{ innings.innings_number }}
+          </div>
+          <div id="mainScore" class="score-display" style="font-size:54px;line-height:1;">
+            {{ innings.total_runs }}/{{ innings.total_wickets }}
+          </div>
+          <div id="mainOvers" style="font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--text-secondary);margin-top:4px;">
+            {{ innings.overs_display }} ov &nbsp;&bull;&nbsp;
+            CRR: <span id="crrVal" style="color:var(--accent-green);font-weight:700;">{{ innings.run_rate }}</span>
+          </div>
+        </div>
+
+        {% if innings.innings_number == 2 and innings.target %}
+        <div style="padding:14px 18px;background:rgba(255,215,0,0.05);border:1px solid rgba(255,215,0,0.25);border-radius:12px;text-align:center;">
+          <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Target</div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:30px;font-weight:700;color:var(--accent-gold);">{{ innings.target }}</div>
+          <div style="font-size:13px;color:var(--text-secondary);margin-top:6px;">
+            Need <strong id="needRunsVal" style="color:var(--accent-red);font-size:15px;">{{ need_runs }}</strong>
+            in <strong id="ballsLeftVal" style="color:var(--text-primary);">{{ balls_remaining }}</strong> balls
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+            RRR: <span id="rrrVal" style="color:var(--accent-red);font-weight:700;">{{ innings.required_run_rate }}</span>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Current Over Balls -->
+      <div style="margin-top:16px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin-bottom:8px;">
+          This Over ({{ innings.overs_display }})
+        </div>
+        <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;" id="overBallsContainer">
+          {% for ball in current_over_balls %}
+            {% if ball.wicket_type != 'NONE' %}<div class="ball ball-w">W</div>
+            {% elif ball.extra_type == 'WIDE' %}<div class="ball ball-wd">Wd</div>
+            {% elif ball.extra_type == 'NO_BALL' %}<div class="ball ball-nb">Nb</div>
+            {% elif ball.runs_off_bat == 6 %}<div class="ball ball-6">6</div>
+            {% elif ball.runs_off_bat == 4 %}<div class="ball ball-4">4</div>
+            {% elif ball.runs_off_bat == 0 %}<div class="ball ball-dot">·</div>
+            {% else %}<div class="ball ball-{{ ball.runs_off_bat }}">{{ ball.runs_off_bat }}</div>
+            {% endif %}
+          {% endfor %}
+          {% with filled=current_over_balls.count %}
+          {% for i in "123456" %}
+            {% if forloop.counter > filled %}
+            <div class="ball empty-slot" style="background:rgba(255,255,255,0.03);border:1px dashed rgba(255,255,255,0.1);color:var(--text-muted);">·</div>
+            {% endif %}
+          {% endfor %}
+          {% endwith %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Batsmen at Crease ── -->
+    <div class="glass-card" style="padding:16px;margin-bottom:14px;">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin-bottom:12px;">At The Crease</div>
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr>
+            <th style="text-align:left;font-size:10px;color:var(--text-muted);letter-spacing:1px;padding:4px 0 8px;border-bottom:1px solid var(--border);">Batsman</th>
+            <th style="text-align:center;font-size:10px;color:var(--text-muted);padding:4px 8px 8px;border-bottom:1px solid var(--border);">R</th>
+            <th style="text-align:center;font-size:10px;color:var(--text-muted);padding:4px 8px 8px;border-bottom:1px solid var(--border);">B</th>
+            <th style="text-align:center;font-size:10px;color:var(--text-muted);padding:4px 8px 8px;border-bottom:1px solid var(--border);">4s</th>
+            <th style="text-align:center;font-size:10px;color:var(--text-muted);padding:4px 8px 8px;border-bottom:1px solid var(--border);">6s</th>
+            <th style="text-align:center;font-size:10px;color:var(--text-muted);padding:4px 8px 8px;border-bottom:1px solid var(--border);">SR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:10px 0;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:16px;">⚡</span>
+                <span id="strikerName" style="font-weight:700;color:var(--text-primary);font-size:15px;">{{ innings.current_striker.name|default:"—" }}</span>
+                <span style="font-size:9px;background:rgba(0,180,255,0.15);color:var(--accent-blue);padding:2px 8px;border-radius:10px;letter-spacing:0.5px;">STRIKER</span>
+              </div>
+            </td>
+            <td id="strikerRuns"  style="text-align:center;font-weight:700;color:var(--accent-orange);font-size:18px;">{{ striker_card.runs|default:0 }}</td>
+            <td id="strikerBalls" style="text-align:center;color:var(--text-secondary);">{{ striker_card.balls_faced|default:0 }}</td>
+            <td id="strikerFours" style="text-align:center;color:var(--accent-green);">{{ striker_card.fours|default:0 }}</td>
+            <td id="strikerSixes" style="text-align:center;color:var(--accent-gold);">{{ striker_card.sixes|default:0 }}</td>
+            <td id="strikerSR"    style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-secondary);">{{ striker_card.strike_rate|default:"0.0" }}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 0;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:12px;color:var(--text-muted);">◦</span>
+                <span id="nonStrikerName" style="color:var(--text-secondary);">{{ innings.current_non_striker.name|default:"—" }}</span>
+                <span style="font-size:9px;background:rgba(255,255,255,0.05);color:var(--text-muted);padding:2px 8px;border-radius:10px;letter-spacing:0.5px;">NON-STRIKER</span>
+              </div>
+            </td>
+            <td id="nonStrikerRuns"  style="text-align:center;color:var(--text-secondary);">{{ non_striker_card.runs|default:0 }}</td>
+            <td id="nonStrikerBalls" style="text-align:center;color:var(--text-secondary);">{{ non_striker_card.balls_faced|default:0 }}</td>
+            <td colspan="3"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Current Bowler ── -->
+    <div class="glass-card" style="padding:14px 16px;margin-bottom:14px;">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin-bottom:10px;">Bowling</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="player-avatar" style="width:38px;height:38px;font-size:14px;border-color:rgba(255,68,68,0.4);background:rgba(255,68,68,0.12);">
+            {{ innings.current_bowler.name|first|upper|default:"?" }}
+          </div>
+          <div>
+            <span id="bowlerName" style="font-weight:700;font-size:15px;color:var(--text-primary);">{{ innings.current_bowler.name|default:"—" }}</span>
+            <span style="margin-left:8px;font-size:9px;color:var(--accent-red);background:rgba(255,68,68,0.1);padding:2px 8px;border-radius:10px;">BOWLING</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:18px;text-align:center;">
+          <div><div id="bowlerOvers"   style="font-weight:700;font-size:16px;color:var(--text-primary);">{{ bowler_card.overs_display|default:"0.0" }}</div><div style="font-size:10px;color:var(--text-muted);">O</div></div>
+          <div><div id="bowlerMaidens" style="font-weight:700;font-size:16px;color:var(--text-primary);">{{ bowler_card.maidens|default:0 }}</div><div style="font-size:10px;color:var(--text-muted);">M</div></div>
+          <div><div id="bowlerRuns"    style="font-weight:700;font-size:16px;color:var(--text-primary);">{{ bowler_card.runs_given|default:0 }}</div><div style="font-size:10px;color:var(--text-muted);">R</div></div>
+          <div><div id="bowlerWickets" style="font-weight:700;font-size:16px;color:var(--accent-red);">{{ bowler_card.wickets|default:0 }}</div><div style="font-size:10px;color:var(--text-muted);">W</div></div>
+          <div><div id="bowlerEco"     style="font-weight:700;font-size:16px;color:var(--text-primary);">{{ bowler_card.economy|default:"0.0" }}</div><div style="font-size:10px;color:var(--text-muted);">Eco</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Fall of Wickets ── -->
+    {% if fow_list %}
+    <div class="glass-card" style="padding:14px 16px;margin-bottom:14px;">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin-bottom:10px;">Fall of Wickets</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="fowContainer">
+        {% for f in fow_list %}
+        <div style="background:rgba(255,68,68,0.08);border:1px solid rgba(255,68,68,0.2);border-radius:6px;padding:5px 10px;font-size:12px;">
+          <span style="color:var(--accent-red);font-weight:700;">{{ f.number }}W</span>
+          <span style="color:var(--text-secondary);margin-left:4px;">{{ f.batsman }} ({{ f.runs }})</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Ball-by-Ball Commentary ── -->
+    <div class="glass-card" style="padding:16px;">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin-bottom:12px;">Commentary</div>
+      <div id="commentaryFeed" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;">
+        {% for ball in recent_balls %}
+        <div class="comm-line" style="padding:8px 12px;background:rgba(0,0,0,0.2);border-radius:6px;
+          border-left:3px solid {% if ball.wicket_type != 'NONE' %}var(--accent-red){% elif ball.runs_off_bat == 6 %}var(--accent-gold){% elif ball.runs_off_bat == 4 %}var(--accent-green){% elif ball.extra_type != 'NONE' %}var(--accent-orange){% else %}var(--border){% endif %};
+          font-size:13px;color:var(--text-secondary);">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);margin-right:6px;">{{ ball.over_number|add:"1" }}.{{ ball.ball_number }}</span>
+          {{ ball.commentary }}
+        </div>
+        {% empty %}
+        <div style="color:var(--text-muted);font-size:13px;text-align:center;padding:12px;">No balls bowled yet</div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div><!-- end left panel -->
+
+  <!-- ═══════════════════ RIGHT PANEL — SCORING ═══════════════════ -->
+  <div style="position:sticky;top:80px;">
+
+    <!-- Over-complete warning (shown when bowler change required) -->
+    <div id="overCompleteAlert" style="display:none;margin-bottom:12px;padding:12px 16px;
+      background:rgba(255,215,0,0.08);border:1px solid rgba(255,215,0,0.3);border-radius:10px;">
+      <div style="font-weight:700;color:var(--accent-gold);font-size:13px;margin-bottom:2px;">
+        <i class="fas fa-exchange-alt"></i> Over Complete!
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);">Choose a new bowler below before adding the next ball.</div>
+    </div>
+
+    <!-- ── Scoring Card ── -->
+    <div class="glass-card" style="padding:20px;margin-bottom:12px;">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+        <span style="color:var(--accent-red);">⚾</span> Add Delivery
+      </div>
+
+      <!-- Run Buttons 0–6 -->
+      <div style="margin-bottom:12px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px;">Runs Off Bat</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;">
+          <button data-runs="0" class="run-btn rbb" style="padding:13px 0;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;cursor:pointer;">0</button>
+          <button data-runs="1" class="run-btn rbb" style="padding:13px 0;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;cursor:pointer;">1</button>
+          <button data-runs="2" class="run-btn rbb" style="padding:13px 0;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;cursor:pointer;">2</button>
+          <button data-runs="3" class="run-btn rbb" style="padding:13px 0;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;cursor:pointer;">3</button>
+          <button data-runs="4" class="run-btn rbb" style="padding:13px 0;border-radius:8px;border:2px solid var(--accent-green);background:rgba(0,230,118,0.1);color:var(--accent-green);font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;cursor:pointer;">4</button>
+          <button data-runs="6" class="run-btn rbb" style="padding:13px 0;border-radius:8px;border:2px solid var(--accent-gold);background:rgba(255,215,0,0.1);color:var(--accent-gold);font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;cursor:pointer;">6</button>
+          <button data-runs="5" class="run-btn rbb" style="padding:13px 0;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;cursor:pointer;">5</button>
+          <button data-runs="7" class="run-btn rbb" style="padding:13px 0;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text-muted);font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;cursor:pointer;">7+</button>
+        </div>
+      </div>
+
+      <!-- Extras -->
+      <div style="margin-bottom:12px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px;">Extras</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+          <button data-extra="WIDE"    class="ext-btn rbb" style="padding:10px;border-radius:8px;border:1px solid var(--accent-orange);background:rgba(255,107,53,0.1);color:var(--accent-orange);font-size:13px;font-weight:700;cursor:pointer;">Wide <span style="opacity:0.6;font-size:10px;">(+1)</span></button>
+          <button data-extra="NO_BALL" class="ext-btn rbb" style="padding:10px;border-radius:8px;border:1px solid var(--accent-orange);background:rgba(255,107,53,0.1);color:var(--accent-orange);font-size:13px;font-weight:700;cursor:pointer;">No Ball <span style="opacity:0.6;font-size:10px;">(+1)</span></button>
+          <button data-extra="BYE"     class="ext-btn rbb" style="padding:10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-size:13px;font-weight:600;cursor:pointer;">Bye</button>
+          <button data-extra="LEG_BYE" class="ext-btn rbb" style="padding:10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-size:13px;font-weight:600;cursor:pointer;">Leg Bye</button>
+        </div>
+        <!-- Bye/LegBye extra runs selector -->
+        <div id="extraRunsBox" style="display:none;margin-top:8px;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+          <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">How many extra runs?</div>
+          <div style="display:flex;gap:6px;">
+            {% for n in "1234" %}
+            <button onclick="setExtraRuns({{ forloop.counter }})" data-n="{{ forloop.counter }}"
+              class="xrun-btn"
+              style="flex:1;padding:8px;border-radius:6px;border:1px solid var(--border);background:rgba(0,0,0,0.3);color:var(--text-primary);font-size:15px;font-weight:700;cursor:pointer;transition:all 0.15s;">
+              {{ forloop.counter }}
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Wicket -->
+      <div style="margin-bottom:12px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px;">Wicket</div>
+        <button id="wicketToggleBtn" onclick="toggleWicket()"
+          style="width:100%;padding:11px;border-radius:8px;border:1px solid var(--accent-red);
+          background:rgba(255,68,68,0.1);color:var(--accent-red);font-size:14px;font-weight:700;
+          cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.15s;">
+          <i class="fas fa-times-circle"></i> Add Wicket
+        </button>
+        <div id="wicketPanel" style="display:none;margin-top:10px;padding:12px;background:rgba(255,68,68,0.04);border:1px solid rgba(255,68,68,0.18);border-radius:8px;">
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">Dismissal Type</label>
+            <select id="wicketTypeSelect" class="form-input">
+              <option value="BOWLED">Bowled</option>
+              <option value="CAUGHT">Caught</option>
+              <option value="LBW">LBW</option>
+              <option value="RUN_OUT">Run Out</option>
+              <option value="STUMPED">Stumped</option>
+              <option value="HIT_WICKET">Hit Wicket</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Fielder (Caught / Run Out / Stumped)</label>
+            <select id="fielderSelect" class="form-input">
+              <option value="">-- None --</option>
+              {% for mp in bowling_team_players %}
+              <option value="{{ mp.player.pk }}">{{ mp.player.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selection Preview -->
+      <div id="selectionPreview" style="padding:10px 14px;background:rgba(0,0,0,0.25);border-radius:8px;
+        border:1px solid var(--border);margin-bottom:12px;font-size:13px;color:var(--text-secondary);">
+        <i class="fas fa-info-circle" style="color:var(--accent-blue);"></i>
+        Select runs or extras to confirm delivery
+      </div>
+
+      <!-- Confirm Button -->
+      <button id="confirmDeliveryBtn" onclick="submitBall()" disabled
+        style="width:100%;padding:14px;border-radius:10px;border:none;
+        background:linear-gradient(135deg,var(--accent-green),#00c853);
+        color:#000;font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;
+        cursor:not-allowed;opacity:0.5;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.2s;">
+        <i id="confirmIcon" class="fas fa-check"></i>
+        <span id="confirmLabel">Confirm Delivery</span>
+      </button>
+    </div><!-- /scoring card -->
+
+    <!-- ── Change Bowler ── -->
+    <div class="glass-card" style="padding:16px;margin-bottom:12px;">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px;">
+        <i class="fas fa-exchange-alt" style="color:var(--accent-blue);"></i> Set / Change Bowler
+      </div>
+      <select id="newBowlerSelect" class="form-input" style="margin-bottom:10px;">
+        <option value="">-- Select next bowler --</option>
+        {% for mp in bowling_team_players %}
+        {% if mp.player != innings.current_bowler %}
+        <option value="{{ mp.player.pk }}">{{ mp.player.name }}</option>
+        {% endif %}
+        {% endfor %}
+      </select>
+      <button onclick="changeBowler()" class="btn btn-blue btn-sm" style="width:100%;justify-content:center;">
+        <i class="fas fa-check"></i> Confirm Bowler
+      </button>
+    </div>
+
+    <div style="text-align:center;">
+      <a href="{% url 'match_scorecard' match.pk %}" class="btn btn-ghost btn-sm">
+        <i class="fas fa-list"></i> Full Scorecard
+      </a>
+    </div>
+
+  </div><!-- end right panel -->
+</div>
+
+<!-- ════════════ NEW BATSMAN MODAL ════════════ -->
+<div id="newBatsmanModal"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:300;
+     align-items:center;justify-content:center;backdrop-filter:blur(8px);">
+  <div class="glass-card" style="padding:28px;max-width:420px;width:92%;border-top:3px solid var(--accent-gold);">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;margin-bottom:4px;">🏏 Wicket!</div>
+    <div style="color:var(--text-muted);font-size:13px;margin-bottom:16px;">Select the incoming batsman</div>
+
+    <div id="wicketSummaryBadge" style="padding:8px 12px;background:rgba(255,68,68,0.1);border:1px solid rgba(255,68,68,0.3);
+      border-radius:6px;font-size:13px;color:var(--accent-red);margin-bottom:16px;"></div>
+
+    <!-- Available batsmen list -->
+    <select id="newBatsmanSelect" class="form-input" style="margin-bottom:14px;">
+      <option value="">-- Select batsman --</option>
+      {% for card in available_batsmen %}
+      <option value="{{ card.player.pk }}">{{ card.player.name }}</option>
+      {% endfor %}
+    </select>
+
+    <div id="allOutMsg" style="display:none;padding:12px;background:rgba(255,68,68,0.08);
+      border:1px solid rgba(255,68,68,0.25);border-radius:8px;color:var(--accent-red);
+      font-size:13px;text-align:center;margin-bottom:12px;">
+      <i class="fas fa-exclamation-triangle"></i> All Out! No more batsmen.
+    </div>
+
+    <button id="sendInBatsmanBtn" onclick="confirmNewBatsman()" class="btn btn-primary"
+      style="width:100%;justify-content:center;padding:12px;font-size:15px;">
+      <i class="fas fa-arrow-right"></i> Send In
+    </button>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ─── Config ───────────────────────────────────────────────────── */
+const MATCH_ID      = {{ match.pk }};
+const INNINGS_NUM   = {{ innings.innings_number }};
+const TOTAL_OVERS   = {{ match.total_overs }};
+const TARGET        = {{ innings.target|default:0 }};
+
+/* ─── State ────────────────────────────────────────────────────── */
+let selRuns      = null;
+let selExtra     = null;
+let selExtraRuns = 1;
+let wicketOn     = false;
+let overDone     = false;   // true after over completes, until bowler changed
+
+/* ─── Helpers ──────────────────────────────────────────────────── */
+function resetAllBtnStyles() {
+  document.querySelectorAll('.rbb').forEach(b => {
+    b.style.transform   = '';
+    b.style.opacity     = '1';
+    b.style.boxShadow   = '';
+    if (b.classList.contains('run-btn')) {
+      const r = parseInt(b.dataset.runs);
+      b.style.borderColor = r === 4 ? 'var(--accent-green)'
+                          : r === 6 ? 'var(--accent-gold)'
+                          : 'var(--border)';
+      b.style.background  = r === 4 ? 'rgba(0,230,118,0.1)'
+                          : r === 6 ? 'rgba(255,215,0,0.1)'
+                          : 'rgba(0,0,0,0.3)';
+    } else {
+      const e = b.dataset.extra;
+      b.style.borderColor = (e === 'WIDE' || e === 'NO_BALL') ? 'var(--accent-orange)' : 'var(--border)';
+      b.style.background  = (e === 'WIDE' || e === 'NO_BALL') ? 'rgba(255,107,53,0.1)' : 'transparent';
+    }
+  });
+}
+
+function activateBtn(btn) {
+  resetAllBtnStyles();
+  btn.style.transform   = 'scale(1.1)';
+  btn.style.boxShadow   = '0 0 14px rgba(0,230,118,0.4)';
+  btn.style.borderColor = 'var(--accent-green)';
+  btn.style.background  = 'rgba(0,230,118,0.12)';
+}
+
+function updatePreview() {
+  const preview   = document.getElementById('selectionPreview');
+  const confirmBt = document.getElementById('confirmDeliveryBtn');
+  const parts = [];
+
+  if (selExtra === 'WIDE')    parts.push('Wide (+1)');
+  else if (selExtra === 'NO_BALL') {
+    parts.push('No Ball (+1)');
+    if (selRuns !== null) parts.push(`${selRuns} off bat`);
+  } else if (selExtra)        parts.push(`${selExtra.replace('_',' ')} — ${selExtraRuns} run(s)`);
+  else if (selRuns !== null)  parts.push(selRuns === 0 ? 'Dot ball' : selRuns === 4 ? 'FOUR! 🟢' : selRuns === 6 ? 'SIX! ⭐' : `${selRuns} run(s)`);
+  if (wicketOn) parts.push('⚠️ WICKET');
+
+  const ready = !overDone && (selRuns !== null || (selExtra && selExtra !== 'NONE'));
+  confirmBt.disabled       = !ready;
+  confirmBt.style.opacity  = ready ? '1' : '0.5';
+  confirmBt.style.cursor   = ready ? 'pointer' : 'not-allowed';
+
+  if (parts.length) {
+    preview.innerHTML   = `<i class="fas fa-check-circle" style="color:var(--accent-green);"></i> <strong>${parts.join(' · ')}</strong>`;
+    preview.style.borderColor = 'var(--accent-green)';
+  } else {
+    preview.innerHTML   = `<i class="fas fa-info-circle" style="color:var(--accent-blue);"></i> Select runs or extras to confirm delivery`;
+    preview.style.borderColor = 'var(--border)';
+  }
+}
+
+/* ─── Run button clicks ─────────────────────────────────────────── */
+document.querySelectorAll('.run-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    let r = parseInt(this.dataset.runs);
+    if (r === 7) {
+      const v = prompt('Enter runs (7 or more):');
+      if (!v) return;
+      r = parseInt(v);
+      if (isNaN(r) || r < 7) { showToast('Enter 7 or more', 'error'); return; }
+    }
+    selRuns  = r;
+    selExtra = null;
+    document.getElementById('extraRunsBox').style.display = 'none';
+    activateBtn(this);
+    updatePreview();
+  });
+});
+
+/* ─── Extra button clicks ────────────────────────────────────────── */
+document.querySelectorAll('.ext-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    selExtra     = this.dataset.extra;
+    selExtraRuns = 1;
+    if (selExtra === 'WIDE') {
+      selRuns = 0;
+      document.getElementById('extraRunsBox').style.display = 'none';
+    } else if (selExtra === 'NO_BALL') {
+      document.getElementById('extraRunsBox').style.display = 'none';
+    } else {
+      document.getElementById('extraRunsBox').style.display = 'block';
+    }
+    activateBtn(this);
+    updatePreview();
+  });
+});
+
+function setExtraRuns(n) {
+  selExtraRuns = n;
+  document.querySelectorAll('.xrun-btn').forEach(b => {
+    const active = parseInt(b.dataset.n) === n;
+    b.style.background  = active ? 'rgba(0,180,255,0.2)'  : 'rgba(0,0,0,0.3)';
+    b.style.borderColor = active ? 'var(--accent-blue)'   : 'var(--border)';
+    b.style.color       = active ? 'var(--accent-blue)'   : 'var(--text-primary)';
+  });
+  updatePreview();
+}
+
+/* ─── Wicket toggle ──────────────────────────────────────────────── */
+function toggleWicket() {
+  wicketOn = !wicketOn;
+  const btn   = document.getElementById('wicketToggleBtn');
+  const panel = document.getElementById('wicketPanel');
+  panel.style.display  = wicketOn ? 'block' : 'none';
+  btn.style.background = wicketOn ? 'rgba(255,68,68,0.28)' : 'rgba(255,68,68,0.1)';
+  btn.innerHTML = wicketOn
+    ? '<i class="fas fa-times"></i> Wicket ON — tap to remove'
+    : '<i class="fas fa-times-circle"></i> Add Wicket';
+  updatePreview();
+}
+
+/* ─── Reset all selections ───────────────────────────────────────── */
+function resetSelections() {
+  selRuns = null; selExtra = null; selExtraRuns = 1; wicketOn = false;
+  resetAllBtnStyles();
+  document.getElementById('wicketPanel').style.display  = 'none';
+  document.getElementById('extraRunsBox').style.display = 'none';
+  document.getElementById('wicketToggleBtn').style.background = 'rgba(255,68,68,0.1)';
+  document.getElementById('wicketToggleBtn').innerHTML = '<i class="fas fa-times-circle"></i> Add Wicket';
+  document.getElementById('confirmIcon').className  = 'fas fa-check';
+  document.getElementById('confirmLabel').textContent = 'Confirm Delivery';
+  updatePreview();
+}
+
+/* ─── Submit ball ────────────────────────────────────────────────── */
+async function submitBall() {
+  if (overDone) { showToast('Select new bowler first!', 'error'); return; }
+
+  const btn = document.getElementById('confirmDeliveryBtn');
+  btn.disabled = true;
+  document.getElementById('confirmIcon').className   = 'fas fa-spinner fa-spin';
+  document.getElementById('confirmLabel').textContent = 'Processing…';
+
+  let eRuns = 0;
+  if (selExtra === 'WIDE' || selExtra === 'NO_BALL') eRuns = 1;
+  if (selExtra === 'BYE' || selExtra === 'LEG_BYE')  eRuns = selExtraRuns;
+
+  const payload = {
+    runs:        selRuns !== null ? selRuns : 0,
+    extra_type:  selExtra || 'NONE',
+    extra_runs:  eRuns,
+    wicket_type: wicketOn ? document.getElementById('wicketTypeSelect').value : 'NONE',
+    fielder_id:  document.getElementById('fielderSelect').value || null,
+  };
+
+  try {
+    const res = await ajaxPost(`/matches/${MATCH_ID}/add-ball/`, payload);
+    if (!res.success) { showToast(res.error || 'Error', 'error'); resetBtn(); return; }
+
+    /* Update scoreboard */
+    document.getElementById('mainScore').textContent =
+      `${res.runs_after}/${res.wickets_after}`;
+    document.getElementById('mainOvers').innerHTML =
+      `${res.overs} ov &nbsp;&bull;&nbsp; CRR: <span id="crrVal" style="color:var(--accent-green);font-weight:700;">${res.run_rate}</span>`;
+
+    if (INNINGS_NUM === 2 && TARGET > 0) {
+      const nrEl = document.getElementById('needRunsVal');
+      const blEl = document.getElementById('ballsLeftVal');
+      const rrEl = document.getElementById('rrrVal');
+      if (nrEl) nrEl.textContent = res.need_runs;
+      if (blEl) blEl.textContent = res.balls_remaining;
+      if (rrEl) rrEl.textContent = res.required_run_rate;
+    }
+
+    /* Over balls display */
+    updateOverBallUI(payload, res);
+
+    /* Commentary */
+    prependCommentary(res.commentary, payload.wicket_type !== 'NONE', payload.runs, payload.extra_type);
+
+    /* Innings over */
+    if (res.innings_over) {
+      const msg = res.target_chased ? '🏆 Target Chased! Match Over!'
+                : res.all_out       ? 'All Out! Innings Complete!'
+                : 'Overs Finished! Innings Complete!';
+      showToast(msg, 'success');
+      setTimeout(() => { window.location.href = res.redirect; }, 1400);
+      return;
+    }
+
+    /* Wicket: open modal */
+    if (res.wicket) openNewBatsmanModal(payload.wicket_type);
+
+    /* Over complete: require bowler change */
+    if (res.over_complete) {
+      overDone = true;
+      document.getElementById('overCompleteAlert').style.display = 'block';
+      showToast('Over complete! Choose next bowler.', 'info');
+    }
+
+    setTimeout(fetchLiveStats, 700);
+    resetSelections();
+
+  } catch(e) {
+    console.error(e);
+    showToast('Network error. Try again.', 'error');
+    resetBtn();
+  }
+}
+
+function resetBtn() {
+  const btn = document.getElementById('confirmDeliveryBtn');
+  btn.disabled = false;
+  document.getElementById('confirmIcon').className   = 'fas fa-check';
+  document.getElementById('confirmLabel').textContent = 'Confirm Delivery';
+}
+
+/* ─── Over ball indicator ─────────────────────────────────────────── */
+function updateOverBallUI(payload, res) {
+  const container = document.getElementById('overBallsContainer');
+  const isW  = payload.wicket_type !== 'NONE';
+  const isWd = payload.extra_type  === 'WIDE';
+  const isNB = payload.extra_type  === 'NO_BALL';
+  const r    = payload.runs;
+
+  // If legal ball and over just reset (res.overs ends .0), clear old balls
+  if (!isWd && !isNB && res.overs && res.overs.endsWith('.0')) {
+    container.innerHTML = '';
+    for (let i = 0; i < 6; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'ball empty-slot';
+      slot.style.cssText = 'background:rgba(255,255,255,0.03);border:1px dashed rgba(255,255,255,0.1);color:var(--text-muted);';
+      slot.textContent = '·';
+      container.appendChild(slot);
+    }
+  }
+
+  let cls, lbl;
+  if (isW)       { cls='ball-w';  lbl='W'; }
+  else if (isWd) { cls='ball-wd'; lbl='Wd'; }
+  else if (isNB) { cls='ball-nb'; lbl='Nb'; }
+  else if (r===6){ cls='ball-6';  lbl='6'; }
+  else if (r===4){ cls='ball-4';  lbl='4'; }
+  else if (r===0){ cls='ball-dot';lbl='·'; }
+  else           { cls=`ball-${Math.min(r,6)}`; lbl=String(r); }
+
+  const ball = document.createElement('div');
+  ball.className   = `ball ${cls}`;
+  ball.style.animation = 'fadeIn 0.3s ease';
+  ball.textContent = lbl;
+
+  if (!isWd && !isNB) {
+    const slots = container.querySelectorAll('.empty-slot');
+    if (slots.length) slots[0].replaceWith(ball);
+    else container.appendChild(ball);
+  } else {
+    container.appendChild(ball);
+  }
+}
+
+/* ─── Commentary feed ─────────────────────────────────────────────── */
+function prependCommentary(text, isWicket, runs, extra) {
+  const feed  = document.getElementById('commentaryFeed');
+  const color = isWicket ? 'var(--accent-red)'
+              : runs === 6 ? 'var(--accent-gold)'
+              : runs === 4 ? 'var(--accent-green)'
+              : extra && extra !== 'NONE' ? 'var(--accent-orange)'
+              : 'var(--border)';
+  const div = document.createElement('div');
+  div.className = 'comm-line';
+  div.style.cssText = `padding:8px 12px;background:rgba(0,0,0,0.2);border-radius:6px;
+    border-left:3px solid ${color};font-size:13px;color:var(--text-secondary);animation:fadeIn 0.3s ease;`;
+  div.textContent = text;
+  feed.insertBefore(div, feed.firstChild);
+}
+
+/* ─── Change Bowler ───────────────────────────────────────────────── */
+async function changeBowler() {
+  const bowlerId = document.getElementById('newBowlerSelect').value;
+  if (!bowlerId) { showToast('Select a bowler first', 'error'); return; }
+  try {
+    const res = await ajaxPost(`/matches/${MATCH_ID}/change-bowler/`, {bowler_id: bowlerId});
+    if (res.success) {
+      overDone = false;
+      document.getElementById('overCompleteAlert').style.display = 'none';
+
+      // Refresh dropdown
+      const sel = document.getElementById('newBowlerSelect');
+      sel.innerHTML = '<option value="">-- Select next bowler --</option>';
+      (res.bowling_players || []).forEach(p => {
+        sel.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+      });
+
+      showToast(`${res.new_bowler_name} is bowling!`, 'success');
+      setTimeout(fetchLiveStats, 500);
+    }
+  } catch(e) { showToast('Error changing bowler', 'error'); }
+}
+
+/* ─── New batsman modal ───────────────────────────────────────────── */
+function openNewBatsmanModal(wType) {
+  const modal    = document.getElementById('newBatsmanModal');
+  const badge    = document.getElementById('wicketSummaryBadge');
+  const allOutEl = document.getElementById('allOutMsg');
+  const btn      = document.getElementById('sendInBatsmanBtn');
+  const sel      = document.getElementById('newBatsmanSelect');
+
+  badge.textContent = `Wicket: ${wType.replace(/_/g,' ')}`;
+  const hasOptions  = sel.querySelectorAll('option[value]:not([value=""])').length > 0;
+  allOutEl.style.display = hasOptions ? 'none' : 'block';
+  btn.disabled           = !hasOptions;
+  btn.style.opacity      = hasOptions ? '1' : '0.5';
+  modal.style.display    = 'flex';
+}
+
+async function confirmNewBatsman() {
+  const sel       = document.getElementById('newBatsmanSelect');
+  const batsmanId = sel.value;
+  if (!batsmanId) { showToast('Select a batsman', 'error'); return; }
+
+  const btn = document.getElementById('sendInBatsmanBtn');
+  btn.disabled = true;
+  try {
+    const res = await ajaxPost(`/matches/${MATCH_ID}/new-batsman/`, {batsman_id: batsmanId});
+    if (res.success) {
+      // Update striker display
+      document.getElementById('strikerName').textContent  = res.batsman;
+      document.getElementById('strikerRuns').textContent  = '0';
+      document.getElementById('strikerBalls').textContent = '0';
+      document.getElementById('strikerFours').textContent = '0';
+      document.getElementById('strikerSixes').textContent = '0';
+      document.getElementById('strikerSR').textContent    = '0.0';
+
+      // Refresh select options with remaining batsmen
+      sel.innerHTML = '<option value="">-- Select batsman --</option>';
+      (res.remaining_batsmen || []).forEach(b => {
+        sel.innerHTML += `<option value="${b.id}">${b.name}</option>`;
+      });
+
+      document.getElementById('newBatsmanModal').style.display = 'none';
+      showToast(`🏏 ${res.batsman} is in!`, 'success');
+    }
+  } catch(e) { showToast('Error selecting batsman', 'error'); }
+  finally    { btn.disabled = false; }
+}
+
+document.getElementById('newBatsmanModal').addEventListener('click', function(e) {
+  if (e.target === this) this.style.display = 'none';
+});
+
+/* ─── AJAX live stats refresh ─────────────────────────────────────── */
+async function fetchLiveStats() {
+  try {
+    const d = await fetch(`/matches/${MATCH_ID}/score-api/`).then(r => r.json());
+    if (!d || !d.striker || !d.striker.name) return;
+
+    document.getElementById('strikerName').textContent  = d.striker.name;
+    document.getElementById('strikerRuns').textContent  = d.striker.runs;
+    document.getElementById('strikerBalls').textContent = d.striker.balls;
+    document.getElementById('strikerFours').textContent = d.striker.fours;
+    document.getElementById('strikerSixes').textContent = d.striker.sixes;
+    document.getElementById('strikerSR').textContent    = d.striker.sr || '0.0';
+
+    if (d.non_striker && d.non_striker.name) {
+      document.getElementById('nonStrikerName').textContent  = d.non_striker.name;
+      document.getElementById('nonStrikerRuns').textContent  = d.non_striker.runs;
+      document.getElementById('nonStrikerBalls').textContent = d.non_striker.balls;
+    }
+
+    if (d.bowler && d.bowler.name) {
+      document.getElementById('bowlerName').textContent    = d.bowler.name;
+      document.getElementById('bowlerOvers').textContent   = d.bowler.overs;
+      document.getElementById('bowlerMaidens').textContent = d.bowler.maidens || 0;
+      document.getElementById('bowlerRuns').textContent    = d.bowler.runs;
+      document.getElementById('bowlerWickets').textContent = d.bowler.wickets;
+      document.getElementById('bowlerEco').textContent     = d.bowler.economy || '0.0';
+    }
+  } catch(e) { /* silent */ }
+}
+
+/* Passive poll every 10 s */
+setInterval(fetchLiveStats, 10000);
+</script>
+
+<style>
+@media (max-width: 900px) {
+  .live-layout { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}

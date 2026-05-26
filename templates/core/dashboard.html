@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🏏 Cricket <span style="color:var(--accent-green);">Dashboard</span></h1>
+  <p>Your group's performance at a glance</p>
+</div>
+
+<!-- Stat Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px;">
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-blue);">
+    <div class="stat-icon" style="color:var(--accent-blue);"><i class="fas fa-users"></i></div>
+    <div class="stat-value" style="color:var(--accent-blue);">{{ total_players }}</div>
+    <div class="stat-label">Active Players</div>
+  </div>
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-green);">
+    <div class="stat-icon" style="color:var(--accent-green);"><i class="fas fa-flag-checkered"></i></div>
+    <div class="stat-value" style="color:var(--accent-green);">{{ total_matches }}</div>
+    <div class="stat-label">Matches Played</div>
+  </div>
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-gold);">
+    <div class="stat-icon" style="color:var(--accent-gold);"><i class="fas fa-calendar-week"></i></div>
+    <div class="stat-value" style="color:var(--accent-gold);">{{ week_matches }}</div>
+    <div class="stat-label">This Week</div>
+  </div>
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-orange);">
+    <div class="stat-icon" style="color:var(--accent-orange);"><i class="fas fa-rupee-sign"></i></div>
+    <div class="stat-value" style="color:var(--accent-orange);">₹{{ weekly_collected|floatformat:0 }}</div>
+    <div class="stat-label">Collected (week)</div>
+  </div>
+</div>
+
+<!-- Orange/Purple Cap + Ledger Summary -->
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:22px;">
+
+  <!-- Orange Cap -->
+  <div class="glass-card" style="padding:20px;border:1px solid rgba(255,107,53,0.2);">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <span style="font-size:22px;">🧡</span>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent-orange);">Orange Cap</div>
+        <div style="font-size:11px;color:var(--text-muted);">Top Run Scorer</div>
+      </div>
+    </div>
+    {% if orange_cap %}
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="player-avatar" style="width:44px;height:44px;font-size:16px;">{{ orange_cap.name|first|upper }}</div>
+      <div>
+        <a href="{% url 'player_profile' orange_cap.pk %}" style="font-weight:700;color:var(--text-primary);text-decoration:none;">{{ orange_cap.name }}</a>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--accent-orange);line-height:1.2;">{{ orange_cap.total_runs }} runs</div>
+        <div style="font-size:11px;color:var(--text-muted);">{{ orange_cap.total_matches }} matches</div>
+      </div>
+    </div>
+    {% else %}
+    <div style="color:var(--text-muted);font-size:13px;">No batting data yet</div>
+    {% endif %}
+  </div>
+
+  <!-- Purple Cap -->
+  <div class="glass-card" style="padding:20px;border:1px solid rgba(180,0,255,0.2);">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <span style="font-size:22px;">💜</span>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#b44fff;">Purple Cap</div>
+        <div style="font-size:11px;color:var(--text-muted);">Top Wicket Taker</div>
+      </div>
+    </div>
+    {% if purple_cap %}
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="player-avatar" style="width:44px;height:44px;font-size:16px;">{{ purple_cap.name|first|upper }}</div>
+      <div>
+        <a href="{% url 'player_profile' purple_cap.pk %}" style="font-weight:700;color:var(--text-primary);text-decoration:none;">{{ purple_cap.name }}</a>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:#b44fff;line-height:1.2;">{{ purple_cap.total_wickets }} wkts</div>
+        <div style="font-size:11px;color:var(--text-muted);">Eco: {{ purple_cap.economy_rate }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div style="color:var(--text-muted);font-size:13px;">No bowling data yet</div>
+    {% endif %}
+  </div>
+
+  <!-- Weekly Ledger -->
+  <div class="glass-card" style="padding:20px;border:1px solid rgba(255,215,0,0.2);">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <span style="font-size:22px;">💰</span>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent-gold);">Weekly Ledger</div>
+        {% if current_ledger %}<div style="font-size:11px;color:var(--text-muted);">{{ current_ledger.week_label }}</div>{% endif %}
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      <div style="text-align:center;padding:10px;background:rgba(0,230,118,0.07);border-radius:8px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-green);">₹{{ weekly_collected|floatformat:0 }}</div>
+        <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Collected</div>
+      </div>
+      <div style="text-align:center;padding:10px;background:rgba(255,68,68,0.07);border-radius:8px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-red);">₹{{ weekly_pending|floatformat:0 }}</div>
+        <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Pending</div>
+      </div>
+    </div>
+    <a href="{% url 'ledger_home' %}" class="btn btn-gold btn-sm" style="width:100%;justify-content:center;">View Ledger</a>
+  </div>
+</div>
+
+<!-- Live Match + Recent Matches -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+
+  <!-- Live Match -->
+  <div class="glass-card" style="padding:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;">Live Match</div>
+      {% if live_match %}<span class="live-badge"><span class="live-dot"></span> LIVE</span>{% endif %}
+    </div>
+    {% if live_match %}
+    <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-weight:600;color:var(--accent-blue);">{{ live_match.team_a_name }}</div>
+      <div style="font-size:11px;color:var(--text-muted);">vs</div>
+      <div style="font-weight:600;color:var(--accent-green);">{{ live_match.team_b_name }}</div>
+    </div>
+    <div style="text-align:center;padding:14px;background:rgba(0,0,0,0.3);border-radius:10px;margin-bottom:12px;">
+      <div id="dashLiveScore" style="font-family:'Rajdhani',sans-serif;font-size:34px;font-weight:700;color:var(--text-primary);">—/—</div>
+      <div id="dashLiveOvers" style="font-size:13px;color:var(--text-muted);margin-top:2px;">Fetching…</div>
+    </div>
+    <a href="{% url 'match_live_score' live_match.pk %}" class="btn btn-primary" style="width:100%;justify-content:center;">
+      <i class="fas fa-play"></i> Open Live Score
+    </a>
+    {% else %}
+    <div style="text-align:center;padding:28px;color:var(--text-muted);">
+      <i class="fas fa-moon" style="font-size:28px;opacity:0.25;display:block;margin-bottom:10px;"></i>
+      No live match right now
+      <div style="margin-top:14px;">
+        <a href="{% url 'match_create' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> New Match</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Recent Matches -->
+  <div class="glass-card" style="padding:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;">Recent Matches</div>
+      <a href="{% url 'match_list' %}" style="font-size:12px;color:var(--accent-blue);text-decoration:none;">View All →</a>
+    </div>
+    {% if recent_matches %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for match in recent_matches %}
+      <a href="{% url 'match_scorecard' match.pk %}" style="text-decoration:none;">
+        <div style="padding:10px 12px;background:rgba(0,0,0,0.2);border-radius:8px;border:1px solid var(--glass-border);transition:border-color 0.2s;"
+             onmouseover="this.style.borderColor='var(--border)'" onmouseout="this.style.borderColor='var(--glass-border)'">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:var(--text-primary);">{{ match.team_a_name }} vs {{ match.team_b_name }}</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:1px;">{{ match.match_date|date:"d M Y" }} &bull; {{ match.location }}</div>
+            </div>
+            <div style="text-align:right;">
+              {% if match.winner %}<div style="font-size:11px;color:var(--accent-green);font-weight:600;">{{ match.winner }}</div>{% endif %}
+              <span class="badge {% if match.status == 'LIVE' %}badge-red{% elif match.status == 'COMPLETED' %}badge-green{% else %}badge-blue{% endif %}" style="font-size:9px;padding:2px 7px;">{{ match.get_status_display }}</span>
+            </div>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:28px;color:var(--text-muted);">
+      <i class="fas fa-baseball-ball" style="font-size:28px;opacity:0.25;display:block;margin-bottom:10px;"></i>
+      No matches yet
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div style="margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+  {% for icon, color, label, url in quick_actions %}
+  <a href="{{ url }}" class="glass-card" style="padding:16px;text-decoration:none;text-align:center;border-top:2px solid {{ color }};transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+    <i class="{{ icon }}" style="font-size:22px;color:{{ color }};display:block;margin-bottom:8px;"></i>
+    <div style="font-size:13px;font-weight:600;color:var(--text-primary);">{{ label }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if live_match %}
+<script>
+(function() {
+  function refresh() {
+    fetch('/matches/{{ live_match.pk }}/score-api/')
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.runs !== undefined) {
+          document.getElementById('dashLiveScore').textContent = d.runs + '/' + d.wickets;
+          document.getElementById('dashLiveOvers').textContent = d.overs + ' ov · CRR: ' + d.run_rate;
+        }
+      }).catch(() => {});
+  }
+  refresh();
+  setInterval(refresh, 6000);
+})();
+</script>
+{% endif %}
+{% endblock %}

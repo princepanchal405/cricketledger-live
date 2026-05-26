@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}{{ player.name }} Ledger{% endblock %}
+{% block topbar_title %}Player Ledger{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>{{ player.name }}'s <span style="color:var(--accent-gold);">Ledger</span></h1>
+      <p>Full payment history</p>
+    </div>
+    <a href="{% url 'player_profile' player.pk %}" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Profile</a>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px;">
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-gold);">
+    <div class="stat-value" style="color:var(--accent-gold);">₹{{ total_due|floatformat:0 }}</div>
+    <div class="stat-label">Total Due Ever</div>
+  </div>
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-green);">
+    <div class="stat-value" style="color:var(--accent-green);">₹{{ total_paid|floatformat:0 }}</div>
+    <div class="stat-label">Total Paid</div>
+  </div>
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-red);">
+    <div class="stat-value" style="color:var(--accent-red);">₹{{ total_pending|floatformat:0 }}</div>
+    <div class="stat-label">Outstanding</div>
+  </div>
+</div>
+
+<div class="glass-card" style="overflow:hidden;">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;">All Entries</div>
+  <table class="cric-table">
+    <thead>
+      <tr><th>Week</th><th>Match</th><th>Reason</th><th>Due</th><th>Paid</th><th>Balance</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for e in entries %}
+      <tr>
+        <td style="font-size:12px;color:var(--text-muted);">{{ e.ledger.week_label }}</td>
+        <td style="font-size:12px;">{% if e.match %}<a href="{% url 'match_scorecard' e.match.pk %}" style="color:var(--accent-blue);text-decoration:none;">{{ e.match.match_date|date:"d M" }}</a>{% endif %}</td>
+        <td style="font-size:12px;color:var(--text-muted);">{{ e.reason }}</td>
+        <td style="color:var(--accent-gold);">₹{{ e.amount_due|floatformat:0 }}</td>
+        <td style="color:var(--accent-green);">₹{{ e.amount_paid|floatformat:0 }}</td>
+        <td style="color:{% if e.balance_due > 0 %}var(--accent-red){% else %}var(--accent-green){% endif %};">₹{{ e.balance_due|floatformat:0 }}</td>
+        <td><span class="badge {% if e.status == 'PAID' %}badge-green{% elif e.status == 'PARTIAL' %}badge-orange{% else %}badge-red{% endif %}">{{ e.status }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">No entries yet</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Innings Break{% endblock %}
+{% block topbar_title %}Innings Break{% endblock %}
+{% block content %}
+<div style="max-width:680px;margin:0 auto;">
+
+  <!-- 1st Innings Summary -->
+  <div class="glass-card" style="padding:28px;margin-bottom:20px;border-top:3px solid var(--accent-gold);text-align:center;">
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--accent-gold);margin-bottom:8px;">
+      🏏 1st Innings Complete
+    </div>
+    <div style="font-size:14px;color:var(--text-muted);margin-bottom:10px;">{{ innings1.batting_team }}</div>
+    <div style="font-family:'Rajdhani',sans-serif;font-size:56px;font-weight:700;color:var(--text-primary);line-height:1;">
+      {{ innings1.total_runs }}/{{ innings1.total_wickets }}
+    </div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--text-secondary);margin-top:6px;">
+      {{ innings1.overs_display }} overs &bull; RR: {{ innings1.run_rate }}
+    </div>
+    <div style="margin-top:16px;padding:14px 20px;background:rgba(255,215,0,0.07);border:1px solid rgba(255,215,0,0.25);border-radius:10px;display:inline-block;">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">{{ batting_team }} needs</div>
+      <div style="font-family:'Rajdhani',sans-serif;font-size:36px;font-weight:700;color:var(--accent-gold);">{{ target }} runs to win</div>
+    </div>
+  </div>
+
+  <!-- 2nd Innings Setup Form -->
+  <div class="glass-card" style="padding:28px;">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--accent-blue);margin-bottom:20px;">
+      <i class="fas fa-play-circle"></i> Setup 2nd Innings — {{ batting_team }}
+    </div>
+
+    <form method="post" action="{% url 'start_second_innings' match.pk %}">
+      {% csrf_token %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+        <div class="form-group">
+          <label class="form-label">Opening Striker *</label>
+          <select name="opener1" class="form-input" required id="opener1Sel">
+            <option value="">-- Select --</option>
+            {% for mp in batting_players %}
+            <option value="{{ mp.player.pk }}">{{ mp.player.name }}{% if mp.is_captain %} (C){% endif %}{% if mp.is_wicket_keeper %} (WK){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Opening Non-Striker *</label>
+          <select name="opener2" class="form-input" required id="opener2Sel">
+            <option value="">-- Select --</option>
+            {% for mp in batting_players %}
+            <option value="{{ mp.player.pk }}">{{ mp.player.name }}{% if mp.is_captain %} (C){% endif %}{% if mp.is_wicket_keeper %} (WK){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="grid-column:1/-1;">
+          <label class="form-label">Opening Bowler (from {{ bowling_team }}) *</label>
+          <select name="first_bowler" class="form-input" required>
+            <option value="">-- Select --</option>
+            {% for mp in bowling_players %}
+            <option value="{{ mp.player.pk }}">{{ mp.player.name }}{% if mp.is_captain %} (C){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div id="validationMsg" style="display:none;padding:10px 14px;background:rgba(255,68,68,0.1);border:1px solid rgba(255,68,68,0.3);border-radius:8px;color:var(--accent-red);font-size:13px;margin-bottom:14px;">
+        <i class="fas fa-exclamation-circle"></i> <span id="validationText"></span>
+      </div>
+
+      <button type="submit" id="startBtn" class="btn btn-primary" style="padding:12px 40px;font-size:16px;">
+        <i class="fas fa-play"></i> Start 2nd Innings — Chase {{ target }}
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Validate openers are not the same player
+document.querySelector('form').addEventListener('submit', function(e) {
+  const o1  = document.getElementById('opener1Sel').value;
+  const o2  = document.getElementById('opener2Sel').value;
+  const msg = document.getElementById('validationMsg');
+  const txt = document.getElementById('validationText');
+  if (o1 && o2 && o1 === o2) {
+    e.preventDefault();
+    txt.textContent = 'Opener 1 and Opener 2 must be different players.';
+    msg.style.display = 'block';
+  } else {
+    msg.style.display = 'none';
+  }
+});
+</script>
+{% endblock %}

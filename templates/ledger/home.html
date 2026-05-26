@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% block title %}Weekly Ledger{% endblock %}
+{% block topbar_title %}Weekly Ledger{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>Weekly <span style="color:var(--accent-gold);">Ledger</span></h1>
+      {% if ledger %}<p>{{ ledger.week_label }}</p>{% endif %}
+    </div>
+    <div style="display:flex;gap:10px;">
+      <a href="{% url 'ledger_history' %}" class="btn btn-ghost btn-sm"><i class="fas fa-history"></i> History</a>
+      <form method="post" action="{% url 'reset_ledger' %}" onsubmit="return confirm('Archive current week and start fresh?')">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-sync"></i> Reset Week</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;">
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-green);">
+    <div class="stat-icon" style="color:var(--accent-green);"><i class="fas fa-check-circle"></i></div>
+    <div class="stat-value" style="color:var(--accent-green);">₹{{ total_paid|floatformat:0 }}</div>
+    <div class="stat-label">Collected</div>
+  </div>
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-red);">
+    <div class="stat-icon" style="color:var(--accent-red);"><i class="fas fa-hourglass-half"></i></div>
+    <div class="stat-value" style="color:var(--accent-red);">₹{{ total_pending|floatformat:0 }}</div>
+    <div class="stat-label">Pending</div>
+  </div>
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-gold);">
+    <div class="stat-icon" style="color:var(--accent-gold);"><i class="fas fa-rupee-sign"></i></div>
+    <div class="stat-value" style="color:var(--accent-gold);">₹{{ total_due|floatformat:0 }}</div>
+    <div class="stat-label">Total Due</div>
+  </div>
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-blue);">
+    <div class="stat-icon" style="color:var(--accent-blue);"><i class="fas fa-users"></i></div>
+    <div class="stat-value" style="color:var(--accent-blue);">{{ paid_count }}/{{ paid_count|add:pending_count }}</div>
+    <div class="stat-label">Players Paid</div>
+  </div>
+</div>
+
+<!-- Progress Bar -->
+{% if total_due > 0 %}
+<div class="glass-card" style="padding:14px 20px;margin-bottom:20px;">
+  <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+    <span style="font-size:13px;color:var(--text-muted);">Collection Progress</span>
+    <span style="font-size:13px;font-weight:600;color:var(--text-primary);">₹{{ total_paid|floatformat:0 }} / ₹{{ total_due|floatformat:0 }}</span>
+  </div>
+  <div style="height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;">
+    <div style="height:100%;background:linear-gradient(90deg,var(--accent-green),var(--accent-blue));border-radius:4px;
+      width:{% widthratio total_paid total_due 100 %}%;transition:width 0.8s ease;"></div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Entries Table -->
+<div class="glass-card" style="overflow:hidden;">
+  <div style="padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;">Player Dues</div>
+    <div style="font-size:12px;color:var(--text-muted);">₹10 per match loss</div>
+  </div>
+
+  {% if entries %}
+  <div style="overflow-x:auto;">
+    <table class="cric-table">
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th>Match</th>
+          <th>Reason</th>
+          <th>Due</th>
+          <th>Paid</th>
+          <th>Balance</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in entries %}
+        <tr id="erow-{{ entry.pk }}" style="{% if entry.status == 'PAID' %}opacity:0.7;{% endif %}">
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="player-avatar" style="width:30px;height:30px;font-size:12px;">{{ entry.player.name|first|upper }}</div>
+              <a href="{% url 'player_profile' entry.player.pk %}" style="color:var(--text-primary);text-decoration:none;font-weight:600;">{{ entry.player.name }}</a>
+            </div>
+          </td>
+          <td style="font-size:12px;">
+            {% if entry.match %}
+            <a href="{% url 'match_scorecard' entry.match.pk %}" style="color:var(--accent-blue);text-decoration:none;">{{ entry.match.match_date|date:"d M" }}</a>
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ entry.reason }}</td>
+          <td style="font-weight:600;color:var(--accent-gold);">₹{{ entry.amount_due|floatformat:0 }}</td>
+          <td style="color:var(--accent-green);" id="ep-{{ entry.pk }}">₹{{ entry.amount_paid|floatformat:0 }}</td>
+          <td style="color:{% if entry.balance_due > 0 %}var(--accent-red){% else %}var(--accent-green){% endif %};" id="eb-{{ entry.pk }}">₹{{ entry.balance_due|floatformat:0 }}</td>
+          <td>
+            <span class="badge {% if entry.status == 'PAID' %}badge-green{% elif entry.status == 'PARTIAL' %}badge-orange{% else %}badge-red{% endif %}" id="es-{{ entry.pk }}">
+              {{ entry.status }}
+            </span>
+          </td>
+          <td>
+            {% if entry.status != 'PAID' %}
+            <button onclick="openPayModal({{ entry.pk }}, {{ entry.balance_due }}, '{{ entry.player.name }}')"
+              class="btn btn-primary btn-sm">
+              <i class="fas fa-check"></i> Paid
+            </button>
+            {% else %}
+            <span style="color:var(--text-muted);font-size:12px;"><i class="fas fa-check-circle" style="color:var(--accent-green);"></i> Done</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="padding:50px;text-align:center;">
+    <i class="fas fa-rupee-sign" style="font-size:40px;color:var(--text-muted);opacity:0.25;display:block;margin-bottom:14px;"></i>
+    <div style="color:var(--text-muted);">No entries yet — they appear automatically after each match.</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Payment Modal -->
+<div id="payModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+  <div class="glass-card" style="padding:28px;max-width:380px;width:92%;border-top:3px solid var(--accent-green);">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;margin-bottom:4px;">Record Payment</div>
+    <div style="color:var(--text-muted);font-size:13px;margin-bottom:20px;" id="paySubtitle">Mark payment</div>
+
+    <div class="form-group">
+      <label class="form-label">Amount (₹)</label>
+      <input type="number" id="payAmountInput" class="form-input" step="1" min="1">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Payment Method</label>
+      <select id="payMethodSelect" class="form-input">
+        <option value="CASH">💵 Cash</option>
+        <option value="UPI">📱 UPI</option>
+        <option value="ONLINE">🏦 Online Transfer</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:4px;">
+      <button onclick="submitPayment()" class="btn btn-primary" style="flex:1;justify-content:center;">
+        <i class="fas fa-check"></i> Confirm
+      </button>
+      <button onclick="document.getElementById('payModal').style.display='none'" class="btn btn-ghost">Cancel</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentEntryId = null;
+
+function openPayModal(entryId, balance, playerName) {
+  currentEntryId = entryId;
+  document.getElementById('paySubtitle').textContent = `Payment for ${playerName}`;
+  document.getElementById('payAmountInput').value = balance;
+  document.getElementById('payModal').style.display = 'flex';
+}
+
+document.getElementById('payModal').addEventListener('click', function(e) {
+  if (e.target === this) this.style.display = 'none';
+});
+
+async function submitPayment() {
+  const amount = parseFloat(document.getElementById('payAmountInput').value);
+  const method = document.getElementById('payMethodSelect').value;
+  if (!amount || amount <= 0) { showToast('Enter valid amount', 'error'); return; }
+
+  try {
+    const res = await ajaxPost(`/ledger/mark-paid/${currentEntryId}/`, {amount, method});
+    if (res.success) {
+      document.getElementById(`ep-${currentEntryId}`).textContent = '₹' + parseFloat(res.amount_paid).toFixed(0);
+      document.getElementById(`eb-${currentEntryId}`).textContent = '₹' + parseFloat(res.balance).toFixed(0);
+      const statusEl = document.getElementById(`es-${currentEntryId}`);
+      statusEl.textContent = res.status;
+      statusEl.className   = `badge ${res.status === 'PAID' ? 'badge-green' : 'badge-orange'}`;
+
+      if (res.status === 'PAID') {
+        const row = document.getElementById(`erow-${currentEntryId}`);
+        row.style.opacity = '0.7';
+        const actionTd = row.querySelector('td:last-child');
+        actionTd.innerHTML = '<span style="color:var(--text-muted);font-size:12px;"><i class="fas fa-check-circle" style="color:var(--accent-green);"></i> Done</span>';
+      }
+      document.getElementById('payModal').style.display = 'none';
+      showToast('Payment recorded!', 'success');
+    }
+  } catch(e) { showToast('Error recording payment', 'error'); }
+}
+</script>
+{% endblock %}

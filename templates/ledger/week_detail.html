@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Week Detail{% endblock %}
+{% block topbar_title %}Week Detail{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>Week: <span style="color:var(--accent-gold);">{{ ledger.week_label }}</span></h1>
+    </div>
+    <a href="{% url 'ledger_history' %}" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> History</a>
+  </div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-green);">
+    <div class="stat-value" style="color:var(--accent-green);">₹{{ total_paid|floatformat:0 }}</div>
+    <div class="stat-label">Total Collected</div>
+  </div>
+  <div class="glass-card stat-card" style="border-top:2px solid var(--accent-red);">
+    <div class="stat-value" style="color:var(--accent-red);">₹{{ total_due|add:"-"|add:total_paid|floatformat:0 }}</div>
+    <div class="stat-label">Total Pending</div>
+  </div>
+</div>
+<div class="glass-card" style="overflow:hidden;">
+  <table class="cric-table">
+    <thead>
+      <tr><th>Player</th><th>Match</th><th>Due</th><th>Paid</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for e in entries %}
+      <tr>
+        <td><a href="{% url 'player_profile' e.player.pk %}" style="color:var(--text-primary);font-weight:600;text-decoration:none;">{{ e.player.name }}</a></td>
+        <td style="font-size:12px;color:var(--text-muted);">{% if e.match %}{{ e.match.match_date|date:"d M" }}{% endif %}</td>
+        <td style="color:var(--accent-gold);">₹{{ e.amount_due|floatformat:0 }}</td>
+        <td style="color:var(--accent-green);">₹{{ e.amount_paid|floatformat:0 }}</td>
+        <td><span class="badge {% if e.status == 'PAID' %}badge-green{% elif e.status == 'PARTIAL' %}badge-orange{% else %}badge-red{% endif %}">{{ e.status }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

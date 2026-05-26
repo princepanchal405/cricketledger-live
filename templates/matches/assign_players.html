@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}Assign Players{% endblock %}
+{% block topbar_title %}Assign Players{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>Assign <span style="color:var(--accent-blue);">Players</span></h1>
+      <p>{{ match.team_a_name }} vs {{ match.team_b_name }} — {{ match.match_date|date:"d M Y" }}</p>
+    </div>
+  </div>
+</div>
+
+<form method="post" id="assignForm">
+  {% csrf_token %}
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+
+    <!-- Team A -->
+    <div class="glass-card" style="padding:20px;border-top:3px solid var(--accent-blue);">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-blue);margin-bottom:16px;">
+        {{ match.team_a_name }}
+      </div>
+
+      <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Select Players</div>
+      <div style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;" id="teamAList">
+        {% for player in all_players %}
+        <label style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;border:1px solid var(--glass-border);transition:all 0.15s;" class="player-check-row">
+          <input type="checkbox" name="team_a_players" value="{{ player.pk }}" class="team-a-check" style="width:16px;height:16px;cursor:pointer;accent-color:var(--accent-blue);">
+          <div class="player-avatar" style="width:32px;height:32px;font-size:13px;flex-shrink:0;">
+            {% if player.photo %}<img src="{{ player.photo.url }}">{% else %}{{ player.name|first|upper }}{% endif %}
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:13px;font-weight:600;color:var(--text-primary);">{{ player.name }}</div>
+            <div style="font-size:11px;color:var(--text-muted);">{{ player.get_role_display }}</div>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Captain</label>
+          <select name="captain_a" class="form-input" id="captainA">
+            <option value="">-- Select --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Wicket Keeper</label>
+          <select name="wk_a" class="form-input" id="wkA">
+            <option value="">-- Select --</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Team B -->
+    <div class="glass-card" style="padding:20px;border-top:3px solid var(--accent-green);">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-green);margin-bottom:16px;">
+        {{ match.team_b_name }}
+      </div>
+
+      <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Select Players</div>
+      <div style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;" id="teamBList">
+        {% for player in all_players %}
+        <label style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;border:1px solid var(--glass-border);transition:all 0.15s;" class="player-check-row">
+          <input type="checkbox" name="team_b_players" value="{{ player.pk }}" class="team-b-check" style="width:16px;height:16px;cursor:pointer;accent-color:var(--accent-green);">
+          <div class="player-avatar" style="width:32px;height:32px;font-size:13px;flex-shrink:0;">
+            {% if player.photo %}<img src="{{ player.photo.url }}">{% else %}{{ player.name|first|upper }}{% endif %}
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:13px;font-weight:600;color:var(--text-primary);">{{ player.name }}</div>
+            <div style="font-size:11px;color:var(--text-muted);">{{ player.get_role_display }}</div>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Captain</label>
+          <select name="captain_b" class="form-input" id="captainB">
+            <option value="">-- Select --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Wicket Keeper</label>
+          <select name="wk_b" class="form-input" id="wkB">
+            <option value="">-- Select --</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player data for JS -->
+  <div id="playerData" style="display:none;">
+    {% for player in all_players %}
+    <span data-id="{{ player.pk }}" data-name="{{ player.name }}"></span>
+    {% endfor %}
+  </div>
+
+  <button type="submit" class="btn btn-primary" style="padding:12px 36px;font-size:15px;">
+    <i class="fas fa-play"></i> Start Match
+  </button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function getPlayerName(id) {
+  const el = document.querySelector(`#playerData [data-id="${id}"]`);
+  return el ? el.dataset.name : '';
+}
+
+function updateCaptainWK(checks, captainSel, wkSel) {
+  const selected = Array.from(checks).filter(c => c.checked).map(c => ({id:c.value, name:getPlayerName(c.value)}));
+  captainSel.innerHTML = '<option value="">-- Select Captain --</option>';
+  wkSel.innerHTML = '<option value="">-- Select WK --</option>';
+  selected.forEach(p => {
+    captainSel.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+    wkSel.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+  });
+}
+
+// Prevent same player in both teams
+document.querySelectorAll('.team-a-check').forEach(cb => {
+  cb.addEventListener('change', function() {
+    if (this.checked) {
+      document.querySelectorAll(`.team-b-check[value="${this.value}"]`).forEach(b => { b.checked = false; });
+    }
+    updateCaptainWK(document.querySelectorAll('.team-a-check'), document.getElementById('captainA'), document.getElementById('wkA'));
+    // Update row highlight
+    this.closest('label').style.borderColor = this.checked ? 'var(--accent-blue)' : 'var(--glass-border)';
+    this.closest('label').style.background = this.checked ? 'rgba(0,180,255,0.05)' : '';
+  });
+});
+
+document.querySelectorAll('.team-b-check').forEach(cb => {
+  cb.addEventListener('change', function() {
+    if (this.checked) {
+      document.querySelectorAll(`.team-a-check[value="${this.value}"]`).forEach(a => { a.checked = false; });
+    }
+    updateCaptainWK(document.querySelectorAll('.team-b-check'), document.getElementById('captainB'), document.getElementById('wkB'));
+    this.closest('label').style.borderColor = this.checked ? 'var(--accent-green)' : 'var(--glass-border)';
+    this.closest('label').style.background = this.checked ? 'rgba(0,230,118,0.05)' : '';
+  });
+});
+
+document.getElementById('assignForm').addEventListener('submit', function(e) {
+  const aCount = document.querySelectorAll('.team-a-check:checked').length;
+  const bCount = document.querySelectorAll('.team-b-check:checked').length;
+  if (aCount < 2 || bCount < 2) {
+    e.preventDefault();
+    showToast('Each team needs at least 2 players!', 'error');
+  }
+});
+</script>
+{% endblock %}

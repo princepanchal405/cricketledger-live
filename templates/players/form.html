@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Player{% endblock %}
+{% block topbar_title %}{{ action }} Player{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>{{ action }} <span style="color:var(--accent-blue);">Player</span></h1>
+      <p>
+        {% if action == 'Add' %}
+          Register a new player to the squad
+        {% else %}
+          Update player information
+        {% endif %}
+      </p>
+    </div>
+
+    <a href="{% url 'player_list' %}" class="btn btn-ghost">
+      <i class="fas fa-arrow-left"></i> Back
+    </a>
+  </div>
+</div>
+
+<div style="max-width:700px;">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div class="glass-card" style="padding:28px;margin-bottom:20px;">
+
+      <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;margin-bottom:20px;color:var(--accent-blue);">
+        <i class="fas fa-id-card"></i> Personal Information
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+        <!-- NAME -->
+        <div class="form-group" style="grid-column:1/-1;">
+          <label class="form-label">Full Name *</label>
+
+          <input
+            type="text"
+            name="name"
+            class="form-input"
+            required
+
+            {% if player %}
+              value="{{ player.name }}"
+            {% else %}
+              value="{{ post_data.name|default:'' }}"
+            {% endif %}
+
+            placeholder="e.g. Virat Kohli"
+          >
+        </div>
+
+        <!-- MOBILE -->
+        <div class="form-group">
+          <label class="form-label">Mobile Number *</label>
+
+          <input
+            type="tel"
+            name="mobile"
+            class="form-input"
+            required
+
+            {% if player %}
+              value="{{ player.mobile }}"
+            {% else %}
+              value="{{ post_data.mobile|default:'' }}"
+            {% endif %}
+
+            placeholder="10-digit mobile number"
+          >
+        </div>
+
+        <!-- PHOTO -->
+        <div class="form-group">
+          <label class="form-label">Player Photo</label>
+
+          {% if player and player.photo %}
+          <div style="margin-bottom:8px;">
+            <img
+              src="{{ player.photo.url }}"
+              style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--border);"
+            >
+          </div>
+          {% endif %}
+
+          <input
+            type="file"
+            name="photo"
+            class="form-input"
+            accept="image/*"
+            style="padding:8px;"
+          >
+        </div>
+
+        <!-- STATUS -->
+        {% if action == 'Edit' %}
+        <div class="form-group">
+          <label class="form-label">Status</label>
+
+          <select name="status" class="form-input">
+            {% for val, label in status_choices %}
+            <option value="{{ val }}"
+              {% if player.status == val %}selected{% endif %}
+            >
+              {{ label }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <!-- CRICKET INFO -->
+    <div class="glass-card" style="padding:28px;margin-bottom:20px;">
+
+      <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;margin-bottom:20px;color:var(--accent-green);">
+        <i class="fas fa-cricket-ball"></i> Cricket Information
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+
+        <!-- ROLE -->
+        <div class="form-group">
+          <label class="form-label">Role</label>
+
+          <select name="role" class="form-input">
+
+            {% for val, label in role_choices %}
+
+            <option value="{{ val }}"
+
+              {% if player %}
+                {% if player.role == val %}selected{% endif %}
+              {% else %}
+                {% if post_data.role|default:'BAT' == val %}selected{% endif %}
+              {% endif %}
+
+            >
+              {{ label }}
+            </option>
+
+            {% endfor %}
+
+          </select>
+        </div>
+
+        <!-- BATTING -->
+        <div class="form-group">
+          <label class="form-label">Batting Style</label>
+
+          <select name="batting_style" class="form-input">
+
+            {% for val, label in batting_style_choices %}
+
+            <option value="{{ val }}"
+
+              {% if player %}
+                {% if player.batting_style == val %}selected{% endif %}
+              {% else %}
+                {% if post_data.batting_style|default:'RHB' == val %}selected{% endif %}
+              {% endif %}
+
+            >
+              {{ label }}
+            </option>
+
+            {% endfor %}
+
+          </select>
+        </div>
+
+        <!-- BOWLING -->
+        <div class="form-group">
+          <label class="form-label">Bowling Style</label>
+
+          <select name="bowling_style" class="form-input">
+
+            {% for val, label in bowling_style_choices %}
+
+            <option value="{{ val }}"
+
+              {% if player %}
+                {% if player.bowling_style == val %}selected{% endif %}
+              {% else %}
+                {% if post_data.bowling_style|default:'NA' == val %}selected{% endif %}
+              {% endif %}
+
+            >
+              {{ label }}
+            </option>
+
+            {% endfor %}
+
+          </select>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- BUTTONS -->
+    <div style="display:flex;gap:12px;">
+
+      <button type="submit" class="btn btn-primary" style="padding:12px 32px;">
+        <i class="fas fa-save"></i> {{ action }} Player
+      </button>
+
+      <a href="{% url 'player_list' %}" class="btn btn-ghost" style="padding:12px 24px;">
+        Cancel
+      </a>
+
+    </div>
+
+  </form>
+</div>
+
+{% endblock %}

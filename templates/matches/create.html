@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}New Match{% endblock %}
+{% block topbar_title %}New Match{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>Create New <span style="color:var(--accent-green);">Match</span></h1>
+      <p>Set up match details, teams, and toss</p>
+    </div>
+    <a href="{% url 'match_list' %}" class="btn btn-ghost"><i class="fas fa-arrow-left"></i> Back</a>
+  </div>
+</div>
+
+<div style="max-width:700px;">
+  <form method="post">
+    {% csrf_token %}
+
+    <!-- Match Details -->
+    <div class="glass-card" style="padding:28px;margin-bottom:20px;">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--accent-blue);margin-bottom:20px;">
+        <i class="fas fa-info-circle"></i> Match Details
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <label class="form-label">Match Date *</label>
+          <input type="date" name="match_date" class="form-input" required
+            value="{% now 'Y-m-d' %}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location / Ground *</label>
+          <input type="text" name="location" class="form-input" placeholder="e.g. Maidan Ground, Ahmedabad" required>
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label class="form-label">Match Overs</label>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;" id="oversGrid">
+            {% for overs in over_choices %}
+            <label style="cursor:pointer;">
+              <input type="radio" name="total_overs" value="{{ overs }}" {% if overs == 10 %}checked{% endif %} style="display:none;" class="overs-radio">
+              <div class="overs-btn badge" style="width:100%;text-align:center;padding:10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all 0.2s;{% if overs == 10 %}background:rgba(0,230,118,0.15);color:var(--accent-green);border-color:var(--accent-green);{% endif %}">
+                {{ overs }} Overs
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teams -->
+    <div class="glass-card" style="padding:28px;margin-bottom:20px;">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--accent-orange);margin-bottom:20px;">
+        <i class="fas fa-users"></i> Teams
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div>
+          <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--accent-blue);margin-bottom:8px;">Team A</div>
+          <div class="form-group">
+            <label class="form-label">Team Name *</label>
+            <input type="text" name="team_a_name" class="form-input" placeholder="e.g. Thunderbolts" required id="teamAName">
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--accent-green);margin-bottom:8px;">Team B</div>
+          <div class="form-group">
+            <label class="form-label">Team Name *</label>
+            <input type="text" name="team_b_name" class="form-input" placeholder="e.g. Strikers" required id="teamBName">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toss -->
+    <div class="glass-card" style="padding:28px;margin-bottom:24px;">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--accent-gold);margin-bottom:20px;">
+        <i class="fas fa-coins"></i> Toss
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <label class="form-label">Toss Winner</label>
+          <select name="toss_winner" class="form-input" id="tossWinner">
+            <option value="">-- Select --</option>
+            <option value="team_a" id="tossOptA">Team A</option>
+            <option value="team_b" id="tossOptB">Team B</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Elected To</label>
+          <select name="toss_decision" class="form-input">
+            <option value="BAT">Bat</option>
+            <option value="BOWL">Bowl</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="padding:12px 40px;font-size:15px;">
+      <i class="fas fa-arrow-right"></i> Create Match & Assign Players
+    </button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Update toss winner options based on team names
+function updateTossOptions() {
+  const a = document.getElementById('teamAName').value || 'Team A';
+  const b = document.getElementById('teamBName').value || 'Team B';
+  document.getElementById('tossOptA').textContent = a;
+  document.getElementById('tossOptA').value = a;
+  document.getElementById('tossOptB').textContent = b;
+  document.getElementById('tossOptB').value = b;
+}
+document.getElementById('teamAName').addEventListener('input', updateTossOptions);
+document.getElementById('teamBName').addEventListener('input', updateTossOptions);
+
+// Overs radio buttons visual
+document.querySelectorAll('.overs-radio').forEach(radio => {
+  radio.addEventListener('change', () => {
+    document.querySelectorAll('.overs-btn').forEach(btn => {
+      btn.style.background = '';
+      btn.style.color = 'var(--text-muted)';
+      btn.style.borderColor = 'var(--border)';
+    });
+    const btn = radio.nextElementSibling;
+    btn.style.background = 'rgba(0,230,118,0.15)';
+    btn.style.color = 'var(--accent-green)';
+    btn.style.borderColor = 'var(--accent-green)';
+  });
+});
+</script>
+{% endblock %}

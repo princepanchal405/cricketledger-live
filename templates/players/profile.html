@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block title %}{{ player.name }}{% endblock %}
+{% block topbar_title %}Player Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>Player <span style="color:var(--accent-blue);">Profile</span></h1>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <a href="{% url 'player_edit' player.pk %}" class="btn btn-blue btn-sm"><i class="fas fa-edit"></i> Edit</a>
+      <a href="{% url 'player_list' %}" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Header -->
+<div class="glass-card" style="padding:28px;margin-bottom:20px;">
+  <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+    <div class="player-avatar" style="width:90px;height:90px;font-size:32px;border:3px solid var(--accent-blue);">
+      {% if player.photo %}
+      <img src="{{ player.photo.url }}" alt="{{ player.name }}">
+      {% else %}
+      {{ player.name|first|upper }}
+      {% endif %}
+    </div>
+    <div style="flex:1;">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:32px;font-weight:700;color:var(--text-primary);">{{ player.name }}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+        <span class="badge badge-blue">{{ player.get_role_display }}</span>
+        <span class="badge badge-gray">{{ player.get_batting_style_display }}</span>
+        {% if player.bowling_style != 'NA' %}
+        <span class="badge badge-orange">{{ player.get_bowling_style_display }}</span>
+        {% endif %}
+        <span class="badge {% if player.status == 'ACTIVE' %}badge-green{% else %}badge-red{% endif %}">{{ player.status }}</span>
+      </div>
+      <div style="color:var(--text-muted);font-size:13px;margin-top:8px;">
+        <i class="fas fa-phone"></i> {{ player.mobile }}
+      </div>
+    </div>
+
+    <!-- Ledger Summary -->
+    <div style="text-align:center;padding:16px 24px;background:rgba(0,0,0,0.3);border-radius:12px;border:1px solid var(--border);">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px;">Ledger Balance</div>
+      <div style="font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:700;color:{% if total_pending > 0 %}var(--accent-red){% else %}var(--accent-green){% endif %};">
+        ₹{{ total_pending|floatformat:0 }}
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);">pending</div>
+      <a href="{% url 'player_ledger' player.pk %}" class="btn btn-ghost btn-sm" style="margin-top:8px;">View Details</a>
+    </div>
+  </div>
+</div>
+
+<!-- Career Stats -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+  <!-- Batting -->
+  <div class="glass-card" style="padding:20px;border-top:2px solid var(--accent-orange);">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;color:var(--accent-orange);">
+      🏏 Batting Stats
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+      {% for label, val in batting_stats %}
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-orange);">{{ val }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">{{ label }}</div>
+      </div>
+      {% empty %}
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-orange);">{{ player.total_runs }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Runs</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-orange);">{{ player.highest_score }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Highest</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-orange);">{{ player.strike_rate }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Strike Rate</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-orange);">{{ player.total_fours }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Fours</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-orange);">{{ player.total_sixes }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Sixes</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-orange);">{{ player.total_matches }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Matches</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Bowling -->
+  <div class="glass-card" style="padding:20px;border-top:2px solid var(--accent-red);">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;color:var(--accent-red);">
+      🎳 Bowling Stats
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-red);">{{ player.total_wickets }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Wickets</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-red);">{{ player.economy_rate }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Economy</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-red);">
+          {{ player.best_bowling_wickets }}/{{ player.best_bowling_runs }}
+        </div>
+        <div style="font-size:10px;color:var(--text-muted);">Best</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-red);">{{ player.total_overs_bowled|floatformat:1 }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Overs</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-red);">{{ player.bowling_average }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Average</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border-radius:8px;padding:10px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-red);">{{ player.total_runs_given }}</div>
+        <div style="font-size:10px;color:var(--text-muted);">Runs Given</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Performances -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+  <!-- Recent Batting -->
+  <div class="glass-card" style="padding:20px;">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;">Recent Batting</div>
+    {% if recent_batting %}
+    <table class="cric-table">
+      <thead>
+        <tr>
+          <th>Match</th>
+          <th>R</th>
+          <th>B</th>
+          <th>4s</th>
+          <th>6s</th>
+          <th>SR</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for card in recent_batting %}
+        <tr>
+          <td style="font-size:12px;">
+            <a href="{% url 'match_scorecard' card.innings.match.pk %}" style="color:var(--accent-blue);text-decoration:none;">
+              {{ card.innings.match.match_date|date:"d M" }}
+            </a>
+          </td>
+          <td style="font-weight:700;color:var(--accent-orange);">{{ card.runs }}{% if card.dismissal_type == 'NOT_OUT' %}*{% endif %}</td>
+          <td>{{ card.balls_faced }}</td>
+          <td>{{ card.fours }}</td>
+          <td>{{ card.sixes }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">{{ card.strike_rate }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="color:var(--text-muted);font-size:13px;text-align:center;padding:20px;">No batting records yet</div>
+    {% endif %}
+  </div>
+
+  <!-- Recent Bowling -->
+  <div class="glass-card" style="padding:20px;">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;">Recent Bowling</div>
+    {% if recent_bowling %}
+    <table class="cric-table">
+      <thead>
+        <tr>
+          <th>Match</th>
+          <th>O</th>
+          <th>R</th>
+          <th>W</th>
+          <th>Eco</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for card in recent_bowling %}
+        <tr>
+          <td style="font-size:12px;">
+            <a href="{% url 'match_scorecard' card.innings.match.pk %}" style="color:var(--accent-blue);text-decoration:none;">
+              {{ card.innings.match.match_date|date:"d M" }}
+            </a>
+          </td>
+          <td>{{ card.overs_display }}</td>
+          <td>{{ card.runs_given }}</td>
+          <td style="font-weight:700;color:var(--accent-red);">{{ card.wickets }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">{{ card.economy }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="color:var(--text-muted);font-size:13px;text-align:center;padding:20px;">No bowling records yet</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+{% block title %}Scorecard — {{ match.team_a_name }} vs {{ match.team_b_name }}{% endblock %}
+{% block topbar_title %}Match Scorecard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>Match <span style="color:var(--accent-green);">Scorecard</span></h1>
+      <p>{{ match.match_date|date:"D, d M Y" }} &bull; {{ match.location }}</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      {% if match.status == 'LIVE' %}
+      <a href="{% url 'match_live_score' match.pk %}" class="btn btn-primary btn-sm">
+        <i class="fas fa-play"></i> Live Score
+      </a>
+      {% elif match.status == 'INNINGS_BREAK' %}
+      <a href="{% url 'innings_break' match.pk %}" class="btn btn-gold btn-sm">
+        <i class="fas fa-exchange-alt"></i> 2nd Innings
+      </a>
+      {% endif %}
+      <a href="{% url 'match_list' %}" class="btn btn-ghost btn-sm">
+        <i class="fas fa-arrow-left"></i> Matches
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Result Banner ── -->
+{% if match.status == 'COMPLETED' and match.winner %}
+<div class="glass-card" style="padding:20px 24px;margin-bottom:20px;border:1px solid rgba(255,215,0,0.3);
+  background:rgba(255,215,0,0.04);text-align:center;">
+  <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--accent-gold);margin-bottom:6px;">🏆 Match Result</div>
+  <div style="font-family:'Rajdhani',sans-serif;font-size:30px;font-weight:700;color:var(--text-primary);">
+    {% if match.winner == 'Tie' %}
+      Match Tied!
+    {% else %}
+      {{ match.winner }} won {{ match.win_type }}
+    {% endif %}
+  </div>
+  {% if match.man_of_match %}
+  <div style="margin-top:8px;font-size:14px;color:var(--text-secondary);">
+    🏅 Man of the Match:
+    <a href="{% url 'player_profile' match.man_of_match.pk %}"
+       style="color:var(--accent-gold);font-weight:700;text-decoration:none;">
+      {{ match.man_of_match.name }}
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% elif match.status == 'LIVE' %}
+<div style="margin-bottom:20px;text-align:center;">
+  <span class="live-badge" style="font-size:14px;padding:8px 24px;"><span class="live-dot"></span> Match In Progress</span>
+</div>
+{% elif match.status == 'INNINGS_BREAK' %}
+<div style="margin-bottom:20px;text-align:center;">
+  <div class="glass-card" style="padding:16px;display:inline-block;">
+    <span style="color:var(--accent-gold);font-weight:700;">⏸ Innings Break</span>
+    <a href="{% url 'innings_break' match.pk %}" class="btn btn-gold btn-sm" style="margin-left:12px;">
+      Setup 2nd Innings
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Match Info Bar ── -->
+<div class="glass-card" style="padding:14px 20px;margin-bottom:20px;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;text-align:center;">
+    <div>
+      <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Format</div>
+      <div style="font-weight:600;margin-top:2px;">{{ match.total_overs }} Overs</div>
+    </div>
+    <div>
+      <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Toss</div>
+      <div style="font-weight:600;margin-top:2px;">{{ match.toss_winner|default:"—" }}</div>
+    </div>
+    <div>
+      <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Elected</div>
+      <div style="font-weight:600;margin-top:2px;">{{ match.get_toss_decision_display|default:"—" }}</div>
+    </div>
+    <div>
+      <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Batted First</div>
+      <div style="font-weight:600;margin-top:2px;">{{ match.batting_first|default:"—" }}</div>
+    </div>
+    <div>
+      <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Status</div>
+      <div style="margin-top:2px;">
+        <span class="badge {% if match.status == 'COMPLETED' %}badge-green{% elif match.status == 'LIVE' %}badge-red{% elif match.status == 'INNINGS_BREAK' %}badge-gold{% else %}badge-blue{% endif %}">
+          {{ match.get_status_display }}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Each Innings ── -->
+{% for innings in innings_list %}
+<div style="margin-bottom:28px;">
+
+  <!-- Innings Header -->
+  <div class="glass-card" style="padding:16px 20px;margin-bottom:12px;
+    border-left:4px solid {% if innings.innings_number == 1 %}var(--accent-blue){% else %}var(--accent-green){% endif %};">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">
+          Innings {{ innings.innings_number }} &bull; {{ innings.bowling_team }} bowling
+        </div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--text-primary);margin-top:2px;">
+          {{ innings.batting_team }}
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:38px;font-weight:700;line-height:1;color:var(--text-primary);">
+          {{ innings.total_runs }}/{{ innings.total_wickets }}
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace;color:var(--text-muted);font-size:13px;margin-top:2px;">
+          {{ innings.overs_display }} ov &nbsp;&bull;&nbsp; RR: {{ innings.run_rate }}
+          {% if innings.innings_number == 2 and innings.target %}
+          &nbsp;&bull;&nbsp; Target: <span style="color:var(--accent-gold);">{{ innings.target }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batting Scorecard -->
+  <div class="glass-card" style="padding:0;overflow:hidden;margin-bottom:10px;">
+    <div style="padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);">
+        <i class="fas fa-cricket-ball" style="color:var(--accent-orange);font-size:11px;"></i> Batting
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="cric-table" style="min-width:500px;">
+        <thead>
+          <tr>
+            <th style="width:28%;">Batsman</th>
+            <th style="width:32%;font-weight:400;color:var(--text-muted);">Dismissal</th>
+            <th style="text-align:right;">R</th>
+            <th style="text-align:right;">B</th>
+            <th style="text-align:right;">4s</th>
+            <th style="text-align:right;">6s</th>
+            <th style="text-align:right;">SR</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for card in innings.batting_scorecards.all %}
+          {% if card.has_batted %}
+          <tr style="{% if card.runs >= 50 %}background:rgba(255,215,0,0.03);{% endif %}">
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="player-avatar" style="width:28px;height:28px;font-size:11px;flex-shrink:0;">{{ card.player.name|first|upper }}</div>
+                <a href="{% url 'player_profile' card.player.pk %}"
+                   style="color:var(--text-primary);text-decoration:none;font-weight:600;">
+                  {{ card.player.name }}
+                  {% if card.runs >= 100 %}<span style="color:var(--accent-gold);font-size:10px;margin-left:4px;">💯</span>{% elif card.runs >= 50 %}<span style="color:var(--accent-gold);font-size:10px;margin-left:4px;">⭐</span>{% endif %}
+                </a>
+              </div>
+            </td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ card.dismissal_display }}</td>
+            <td style="text-align:right;font-weight:700;color:var(--accent-orange);font-size:15px;">
+              {{ card.runs }}{% if card.dismissal_type == 'NOT_OUT' %}<span style="color:var(--text-muted);font-size:11px;">*</span>{% endif %}
+            </td>
+            <td style="text-align:right;">{{ card.balls_faced }}</td>
+            <td style="text-align:right;color:var(--accent-green);">{{ card.fours }}</td>
+            <td style="text-align:right;color:var(--accent-gold);">{{ card.sixes }}</td>
+            <td style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-secondary);">{{ card.strike_rate }}</td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+          <!-- Extras row -->
+          <tr style="background:rgba(0,0,0,0.1);">
+            <td colspan="2" style="font-size:12px;color:var(--text-muted);">
+              Extras
+              <span style="margin-left:8px;">(W:{{ innings.extras_wides }} NB:{{ innings.extras_no_balls }} B:{{ innings.extras_byes }} LB:{{ innings.extras_leg_byes }})</span>
+            </td>
+            <td style="text-align:right;font-weight:600;" colspan="5">{{ innings.extras_total }}</td>
+          </tr>
+          <!-- Total row -->
+          <tr style="background:rgba(255,255,255,0.02);border-top:1px solid var(--border);">
+            <td colspan="2" style="font-weight:700;color:var(--text-primary);font-size:14px;">
+              Total <span style="font-weight:400;font-size:12px;color:var(--text-muted);">({{ innings.total_wickets }} wkts, {{ innings.overs_display }} overs)</span>
+            </td>
+            <td style="text-align:right;font-weight:700;color:var(--text-primary);font-size:17px;" colspan="5">
+              {{ innings.total_runs }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Did Not Bat -->
+    {% with did_not_bat=innings.batting_scorecards.all|dictsort:"batting_position" %}
+    {% for card in did_not_bat %}{% if not card.has_batted %}
+    {% if forloop.first %}
+    <div style="padding:8px 20px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
+      <strong>Did not bat:</strong>
+      {% for c in did_not_bat %}{% if not c.has_batted %}{{ c.player.name }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}
+    </div>
+    {% endif %}{% endif %}{% endfor %}
+    {% endwith %}
+  </div>
+
+  <!-- Bowling Scorecard -->
+  <div class="glass-card" style="padding:0;overflow:hidden;margin-bottom:10px;">
+    <div style="padding:12px 20px;border-bottom:1px solid var(--border);">
+      <div style="font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);">
+        <i class="fas fa-baseball-ball" style="color:var(--accent-red);font-size:11px;"></i> Bowling
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="cric-table" style="min-width:380px;">
+        <thead>
+          <tr>
+            <th>Bowler</th>
+            <th style="text-align:right;">O</th>
+            <th style="text-align:right;">M</th>
+            <th style="text-align:right;">R</th>
+            <th style="text-align:right;">W</th>
+            <th style="text-align:right;">Eco</th>
+            <th style="text-align:right;">Wd</th>
+            <th style="text-align:right;">NB</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for card in innings.bowling_scorecards.all %}
+          <tr>
+            <td>
+              <a href="{% url 'player_profile' card.player.pk %}"
+                 style="color:var(--text-primary);text-decoration:none;font-weight:600;">
+                {{ card.player.name }}
+              </a>
+            </td>
+            <td style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:13px;">{{ card.overs_display }}</td>
+            <td style="text-align:right;">{{ card.maidens }}</td>
+            <td style="text-align:right;">{{ card.runs_given }}</td>
+            <td style="text-align:right;font-weight:700;color:var(--accent-red);">{{ card.wickets }}</td>
+            <td style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-secondary);">{{ card.economy }}</td>
+            <td style="text-align:right;color:var(--accent-orange);">{{ card.wides }}</td>
+            <td style="text-align:right;color:var(--accent-orange);">{{ card.no_balls }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Fall of Wickets -->
+  {% with inn_fow=fow|default_if_none:'' %}
+  {% if fow %}
+  <div class="glass-card" style="padding:12px 16px;">
+    <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin-bottom:10px;">Fall of Wickets</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      {% for card in innings.batting_scorecards.all %}
+      {% if card.dismissal_type != 'NOT_OUT' %}
+      <div style="background:rgba(255,68,68,0.07);border:1px solid rgba(255,68,68,0.2);border-radius:6px;padding:4px 10px;font-size:12px;">
+        <span style="color:var(--accent-red);font-weight:700;">W</span>
+        <span style="color:var(--text-secondary);margin-left:4px;">{{ card.player.name }} {{ card.runs }}</span>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endwith %}
+
+</div><!-- /innings block -->
+{% empty %}
+<div class="glass-card" style="padding:50px;text-align:center;">
+  <div style="color:var(--text-muted);font-size:16px;">No innings data yet.</div>
+  {% if match.status == 'UPCOMING' %}
+  <a href="{% url 'match_assign_players' match.pk %}" class="btn btn-primary" style="margin-top:16px;">Setup Match</a>
+  {% endif %}
+</div>
+{% endfor %}
+
+<!-- ── Man of the Match ── -->
+{% if match.status == 'COMPLETED' %}
+<div class="glass-card" style="padding:20px;border-top:2px solid var(--accent-gold);">
+  <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;color:var(--accent-gold);">
+    🏅 Man of the Match
+  </div>
+  {% if match.man_of_match %}
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="player-avatar" style="width:52px;height:52px;font-size:20px;border-color:var(--accent-gold);border-width:2px;">{{ match.man_of_match.name|first|upper }}</div>
+    <div>
+      <div style="font-size:18px;font-weight:700;color:var(--text-primary);">{{ match.man_of_match.name }}</div>
+      <div style="font-size:12px;color:var(--text-muted);">Man of the Match</div>
+    </div>
+  </div>
+  {% else %}
+  <form method="post" action="{% url 'set_man_of_match' match.pk %}" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    {% csrf_token %}
+    <select name="man_of_match" class="form-input" style="max-width:260px;">
+      <option value="">-- Select Player --</option>
+      {% for p in mom_candidates %}
+      <option value="{{ p.pk }}">{{ p.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-gold btn-sm">
+      <i class="fas fa-trophy"></i> Set MOM
+    </button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

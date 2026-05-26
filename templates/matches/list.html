@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Matches{% endblock %}
+{% block topbar_title %}All Matches{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>All <span style="color:var(--accent-green);">Matches</span></h1>
+      <p>Complete match history</p>
+    </div>
+    <a href="{% url 'match_create' %}" class="btn btn-primary">
+      <i class="fas fa-plus"></i> New Match
+    </a>
+  </div>
+</div>
+
+<!-- Filter -->
+<div class="glass-card" style="padding:14px 20px;margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+  <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Filter:</span>
+  <a href="{% url 'match_list' %}"
+     class="badge {% if not status_filter %}badge-green{% else %}badge-gray{% endif %}"
+     style="text-decoration:none;padding:5px 14px;cursor:pointer;">All</a>
+  {% for val, label in status_choices %}
+  <a href="?status={{ val }}"
+     class="badge {% if status_filter == val %}badge-green{% else %}badge-gray{% endif %}"
+     style="text-decoration:none;padding:5px 14px;cursor:pointer;">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if matches %}
+<div style="display:flex;flex-direction:column;gap:12px;">
+  {% for match in matches %}
+  <div class="glass-card" style="padding:18px 20px;transition:border-color 0.2s;"
+       onmouseover="this.style.borderColor='var(--border)'" onmouseout="this.style.borderColor='var(--glass-border)'">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+
+      <!-- Match Info -->
+      <div style="flex:1;min-width:200px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          {% if match.status == 'LIVE' %}
+          <span class="live-badge"><span class="live-dot"></span> LIVE</span>
+          {% else %}
+          <span class="badge {% if match.status == 'COMPLETED' %}badge-green{% elif match.status == 'UPCOMING' %}badge-blue{% elif match.status == 'INNINGS_BREAK' %}badge-gold{% else %}badge-gray{% endif %}">
+            {{ match.get_status_display }}
+          </span>
+          {% endif %}
+          <span style="font-size:12px;color:var(--text-muted);">{{ match.match_date|date:"D, d M Y" }}</span>
+        </div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--text-primary);">
+          {{ match.team_a_name }}
+          <span style="color:var(--text-muted);font-size:15px;font-weight:400;margin:0 6px;">vs</span>
+          {{ match.team_b_name }}
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+          <i class="fas fa-map-marker-alt"></i> {{ match.location }}
+          &bull; <i class="fas fa-clock"></i> {{ match.total_overs }} overs
+          {% if match.toss_winner %}&bull; Toss: {{ match.toss_winner }} ({{ match.get_toss_decision_display }}){% endif %}
+        </div>
+      </div>
+
+      <!-- Score -->
+      {% if match.status in 'COMPLETED,LIVE,INNINGS_BREAK' %}
+      <div style="text-align:center;min-width:200px;">
+        {% for innings in match.innings.all %}
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-secondary);margin-bottom:2px;">
+          <span style="color:var(--text-muted);font-size:11px;">{{ innings.batting_team }}:</span>
+          <strong style="color:var(--text-primary);font-size:15px;"> {{ innings.total_runs }}/{{ innings.total_wickets }}</strong>
+          <span style="color:var(--text-muted);font-size:11px;"> ({{ innings.overs_display }})</span>
+        </div>
+        {% endfor %}
+        {% if match.winner %}
+        <div style="font-size:13px;color:var(--accent-green);font-weight:600;margin-top:6px;">
+          {{ match.winner }} won {{ match.win_type }}
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Actions -->
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        {% if match.status == 'LIVE' %}
+        <a href="{% url 'match_live_score' match.pk %}" class="btn btn-primary btn-sm">
+          <i class="fas fa-play"></i> Score
+        </a>
+        {% elif match.status == 'INNINGS_BREAK' %}
+        <a href="{% url 'innings_break' match.pk %}" class="btn btn-gold btn-sm">
+          <i class="fas fa-exchange-alt"></i> 2nd Innings
+        </a>
+        {% elif match.status == 'UPCOMING' %}
+        <a href="{% url 'match_assign_players' match.pk %}" class="btn btn-blue btn-sm">
+          <i class="fas fa-users"></i> Setup
+        </a>
+        {% endif %}
+        <a href="{% url 'match_scorecard' match.pk %}" class="btn btn-ghost btn-sm">
+          <i class="fas fa-list"></i> Scorecard
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="glass-card" style="padding:60px;text-align:center;">
+  <i class="fas fa-flag" style="font-size:48px;color:var(--text-muted);opacity:0.3;display:block;margin-bottom:16px;"></i>
+  <div style="font-size:18px;color:var(--text-muted);">No matches found</div>
+  <a href="{% url 'match_create' %}" class="btn btn-primary" style="margin-top:20px;">
+    <i class="fas fa-plus"></i> Create First Match
+  </a>
+</div>
+{% endif %}
+{% endblock %}

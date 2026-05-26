@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Delete Player{% endblock %}
+{% block topbar_title %}Delete Player{% endblock %}
+{% block content %}
+<div style="max-width:480px;margin:60px auto;">
+  <div class="glass-card" style="padding:36px;text-align:center;border-top:3px solid var(--accent-red);">
+    <i class="fas fa-exclamation-triangle" style="font-size:48px;color:var(--accent-red);display:block;margin-bottom:20px;"></i>
+    <h2 style="font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">Delete Player?</h2>
+    <p style="color:var(--text-muted);margin-bottom:24px;">
+      Are you sure you want to delete <strong style="color:var(--text-primary);">{{ player.name }}</strong>?
+      This will remove all their data. This action cannot be undone.
+    </p>
+    <div style="display:flex;gap:12px;justify-content:center;">
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">
+          <i class="fas fa-trash"></i> Yes, Delete
+        </button>
+      </form>
+      <a href="{% url 'player_list' %}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

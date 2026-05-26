@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Ledger History{% endblock %}
+{% block topbar_title %}Ledger History{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="section-header">
+    <div>
+      <h1>Ledger <span style="color:var(--accent-gold);">History</span></h1>
+      <p>Past weeks' collection records</p>
+    </div>
+    <a href="{% url 'ledger_home' %}" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Current Week</a>
+  </div>
+</div>
+
+{% if past_ledgers %}
+<div style="display:flex;flex-direction:column;gap:14px;">
+  {% for ledger in past_ledgers %}
+  <a href="{% url 'ledger_week_detail' ledger.pk %}" style="text-decoration:none;">
+    <div class="glass-card" style="padding:20px;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--border)'" onmouseout="this.style.borderColor='var(--glass-border)'">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--text-primary);">{{ ledger.week_label }}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+            {{ ledger.entries.count }} entries · Closed {{ ledger.closed_at|date:"d M Y" }}
+          </div>
+        </div>
+        <div style="display:flex;gap:20px;">
+          <div style="text-align:center;">
+            <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-green);">₹{{ ledger.total_collected|floatformat:0 }}</div>
+            <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Collected</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent-red);">₹{{ ledger.total_pending|floatformat:0 }}</div>
+            <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Pending</div>
+          </div>
+        </div>
+        <i class="fas fa-chevron-right" style="color:var(--text-muted);"></i>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="glass-card" style="padding:60px;text-align:center;">
+  <i class="fas fa-history" style="font-size:48px;color:var(--text-muted);opacity:0.3;display:block;margin-bottom:16px;"></i>
+  <div style="color:var(--text-muted);">No history yet. Past weeks will appear here after reset.</div>
+</div>
+{% endif %}
+{% endblock %}
